@@ -1,6 +1,6 @@
 # Plateful privacy
 
-Plateful is a sample app. This describes what the app in this repository does with data.
+This describes what the app in this repository does with data.
 
 - **On this phone.** Your profile, meals, weigh-ins, water and coach chat are stored on the device. Demo mode never leaves the phone.
 - **Meal photos and descriptions.** When you scan a meal, the photo is resized to 1024 px and sent to the `analyze-meal` Edge Function. That function passes it to the AI provider the project owner configured, to estimate nutrition. The provider key lives only in the function's secrets. The photo is not kept by the function.

@@ -69,7 +69,7 @@ export async function lookupBarcode(barcode: string, fetcher: typeof fetch = fet
   if (!/^\d{8,14}$/.test(barcode)) throw new FoodNotFound('That barcode is not a food product code.');
   const res = await fetcher(
     `https://world.openfoodfacts.org/api/v2/product/${barcode}.json?fields=product_name,brands,serving_size,serving_quantity,nutriments`,
-    { headers: { 'User-Agent': 'Plateful/1.0 (portfolio sample app)' } },
+    { headers: { 'User-Agent': 'Plateful/1.0 (github.com/mubarizarshad6/expo-ai-nutrition-coach)' } },
   );
   if (res.status === 404) throw new FoodNotFound('This product isn’t in Open Food Facts yet.');
   if (!res.ok) throw new Error(`Lookup failed (${res.status}).`);

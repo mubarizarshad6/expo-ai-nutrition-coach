@@ -28,7 +28,7 @@ The AI runs in **Supabase Edge Functions**, so the model key never ships in the 
 
 It runs in **demo mode with zero setup**: `npm start` gives a full sample month, a scripted coach and the whole Pro flow, with no accounts.
 
-> This is a public sample project by Mubariz Arshad, written to show how I build AI-powered mobile apps end to end. It is not client work. Demo data is invented, and food photos are public domain (see [assets/demo/CREDITS.md](assets/demo/CREDITS.md)).
+> Designed and built by Mubariz Arshad. Demo data is invented, and food photos are public domain (see [assets/demo/CREDITS.md](assets/demo/CREDITS.md)).
 
 ## See it in action
 
