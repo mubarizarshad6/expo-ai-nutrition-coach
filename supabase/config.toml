@@ -1,0 +1,39 @@
+# Local development config for `npx supabase start`.
+# https://supabase.com/docs/guides/local-development
+project_id = "plateful"
+
+[api]
+port = 54321
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "plateful://"
+
+# Native Sign in with Apple and Google hand an ID token to signInWithIdToken.
+[auth.external.apple]
+enabled = true
+client_id = "com.example.plateful"
+
+[auth.external.google]
+enabled = true
+client_id = "env(GOOGLE_WEB_CLIENT_ID)"
+skip_nonce_check = true
+
+[storage]
+file_size_limit = "8MiB"
+
+[functions.analyze-meal]
+verify_jwt = true
+
+[functions.coach]
+verify_jwt = true
+
+[functions.meal-plan]
+verify_jwt = true
+
+# RevenueCat calls this with a shared secret, not a user JWT.
+[functions.revenuecat-webhook]
+verify_jwt = false

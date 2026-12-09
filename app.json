@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "Plateful",
+    "slug": "expo-ai-nutrition-coach",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "plateful",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.example.plateful",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Plateful uses the camera to photograph meals and scan barcodes so it can estimate their nutrition.",
+        "NSPhotoLibraryUsageDescription": "Plateful lets you pick a meal photo from your library to estimate its nutrition.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.example.plateful",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#2B1830"
+      },
+      "permissions": ["CAMERA", "POST_NOTIFICATIONS"],
+      "predictiveBackGestureEnabled": true
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-apple-authentication",
+      ["expo-camera", { "cameraPermission": "Plateful uses the camera to photograph meals and scan barcodes so it can estimate their nutrition.", "recordAudioAndroid": false }],
+      ["expo-image-picker", { "photosPermission": "Plateful lets you pick a meal photo from your library to estimate its nutrition." }],
+      ["expo-notifications", { "color": "#2B1830" }],
+      "@react-native-google-signin/google-signin"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
