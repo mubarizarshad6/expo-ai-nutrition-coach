@@ -18,6 +18,9 @@ The look follows a reference the client chose: light, calm and soft, in the styl
   - The scan result shows a macro donut.
   - The weekly chart uses soft grey pills, a dashed target line and one gradient pill for today, with its value in a black tag.
 - **Scan result.** The photo sits in a rounded frame with numbered food labels, under a round back button and a "Retake" pill. Below it come the title, a black "Medium confidence" chip, the donut card, an AI tip with the meal score, the questions and the editable items. A black "Log dinner" pill sits at the bottom.
+- **Today's hero.** The latest meal photo, blurred and darkened, fills the top of Today. Over it sit the greeting, a status chip, the calorie ring with a white track and three white macro pills. A white sheet with a grabber holds the rest.
+- **Food labels on the photo.** The model returns a rough centre for each food it sees (optional `at` in the scan contract), and the review screen places numbered labels there through the same "cover" crop as the photo. Foods without a position fall back to a row.
+- **The AI coach card.** Progress ends with a black card: a gradient orb, a weekly insight computed from the log, question chips that open the coach with that question, and an input pill.
 - **Tab bar.** A floating white pill: four icons, the active one in a black circle, and a pastel orb in the middle for scanning.
 
 ## History

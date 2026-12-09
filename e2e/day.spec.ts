@@ -68,7 +68,7 @@ test('scan dinner, fix the estimate, and log it', async ({ page }) => {
   // The fries were shared: halve them. Then add the mayo the photo couldn't see.
   await page.getByLabel('Yes: Were the fries a shared plate?').click();
   await page.getByLabel('Yes: Any mayo or burger sauce under the bun?').click();
-  await expect(page.getByText('Mayonnaise')).toBeVisible();
+  await expect(page.getByTestId('item-Mayonnaise')).toBeVisible();
   await expect(page.getByTestId('log-meal')).toContainText('1,188 kcal');
   await page.getByTestId('log-meal').click();
 

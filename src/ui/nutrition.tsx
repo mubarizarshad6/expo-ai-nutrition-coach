@@ -21,10 +21,30 @@ export function photoSource(photo: string | undefined) {
   return demoPhotos[photo] ?? { uri: photo };
 }
 
-export function MealPhoto({ photo, style, testID }: { photo?: string; style?: StyleProp<ImageStyle>; testID?: string }) {
+export function MealPhoto({
+  photo,
+  style,
+  testID,
+  blur,
+}: {
+  photo?: string;
+  style?: StyleProp<ImageStyle>;
+  testID?: string;
+  blur?: number;
+}) {
   const source = photoSource(photo);
   if (!source) return null;
-  return <Image testID={testID} source={source} style={style} contentFit="cover" transition={180} accessibilityIgnoresInvertColors />;
+  return (
+    <Image
+      testID={testID}
+      source={source}
+      style={style}
+      contentFit="cover"
+      transition={180}
+      blurRadius={blur}
+      accessibilityIgnoresInvertColors
+    />
+  );
 }
 
 /**

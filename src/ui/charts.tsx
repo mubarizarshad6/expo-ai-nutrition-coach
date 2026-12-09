@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import type { TrendPoint } from '@/domain/progress';
@@ -89,11 +89,12 @@ export function CalorieBars({
   target,
   height = 170,
 }: {
-  days: { label: string; kcal: number; today: boolean }[];
+  days: { label: string; kcal: number; today: boolean; date?: string }[];
   target: number;
   height?: number;
 }) {
   const { width, onLayout } = useWidth();
+  const [picked, setPicked] = useState<number | null>(null);
   const top = 26;
   const labelH = days.length > 10 ? 0 : 20;
   const plotH = height - labelH - top;
@@ -101,7 +102,8 @@ export function CalorieBars({
   const slot = width / days.length;
   const barW = Math.min(30, slot * (days.length > 10 ? 0.6 : 0.62));
   const y = (v: number) => top + plotH - (v / max) * plotH;
-  const today = days.findIndex((d) => d.today);
+  const todayIndex = days.findIndex((d) => d.today);
+  const today = picked ?? todayIndex;
   return (
     <View onLayout={onLayout}>
       <Svg width={width} height={height}>
@@ -124,7 +126,7 @@ export function CalorieBars({
               width={barW}
               height={h}
               rx={Math.min(barW / 2, 12)}
-              fill={d.today ? 'url(#todayBar)' : over ? color.over : '#DCDCE1'}
+              fill={d.today ? 'url(#todayBar)' : i === picked ? color.ink : over ? color.over : '#DCDCE1'}
               opacity={d.kcal === 0 ? 0.4 : 1}
             />
           );
@@ -171,6 +173,17 @@ export function CalorieBars({
             ))
           : null}
       </Svg>
+      <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
+        {days.map((d, i) => (
+          <Pressable
+            key={i}
+            style={{ flex: 1 }}
+            onPress={() => setPicked(i === picked ? null : i)}
+            accessibilityRole="button"
+            accessibilityLabel={`${d.date ?? d.label}: ${Math.round(d.kcal)} kcal`}
+          />
+        ))}
+      </View>
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Drumstick, Flame, Plus, Scale, TrendingDown, TrendingUp, Utensils } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ArrowUp, Drumstick, Flame, Plus, Scale, TrendingDown, TrendingUp, Utensils } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +14,7 @@ import { CalorieBars, WeightChart } from '@/ui/charts';
 import { Press } from '@/ui/Press';
 import { HeaderWash, IconDot, Segmented, TAB_BAR_SPACE } from '@/ui/soft';
 import { T } from '@/ui/Text';
-import { color, gutter, radius, space } from '@/theme/tokens';
+import { color, gutter, radius, space, wash } from '@/theme/tokens';
 
 type Range = 'week' | 'month' | 'quarter';
 const RANGES: { id: Range; label: string; days: number }[] = [
@@ -91,9 +92,25 @@ export default function ProgressScreen() {
   }, [meals, today, days]);
 
   const streak = loggingStreak(meals, today);
+  const lowProteinDays = useMemo(() => {
+    const keys = Array.from({ length: 7 }, (_, i) => addDays(today, i - 7));
+    return keys.filter((d) => {
+      const t = dayTotal(mealsOn(meals, d));
+      return t.kcal > 0 && t.protein < targets.protein * 0.9;
+    }).length;
+  }, [meals, today, targets.protein]);
   const diff = Math.round(period.avgKcal - targets.kcal);
   const rightWay = rate !== null && (profile?.goal === 'lose' ? rate < 0 : profile?.goal === 'gain' ? rate > 0 : Math.abs(rate) < 0.15);
   const weighInCount = weighIns.filter((w) => w.date > addDays(today, -days)).length;
+  const firstName = profile?.name ? `, ${profile.name}` : '';
+  const insight =
+    streak >= 7
+      ? `Great consistency${firstName}: ${streak} days logged in a row. ${
+          lowProteinDays >= 3
+            ? `Protein came in low on ${lowProteinDays} of the last 7 days, so lead tomorrow with a high-protein breakfast.`
+            : 'Protein has been on target most days. Keep the same rhythm this week.'
+        }`
+      : `Log a meal each day this week and I can spot patterns in your protein, calories and weight.`;
   const from = new Date(`${period.first}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const to = new Date(`${today}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
@@ -167,6 +184,43 @@ export default function ProgressScreen() {
           <Tile icon={Utensils} tint="#EFEAF8" ink="#8E78C8" value={`${period.logged} of ${days}`} label="days logged" />
         </View>
 
+        <View style={styles.coachCard}>
+          <View style={{ alignItems: 'center', gap: 4 }}>
+            <LinearGradient colors={wash.today} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.orb} />
+            <T weight="semibold" tone="onInk">
+              AI Coach
+            </T>
+            <T variant="micro" tone="onInk" style={{ opacity: 0.6 }}>
+              Weekly insight
+            </T>
+          </View>
+          <T variant="caption" tone="onInk" style={{ opacity: 0.92, lineHeight: 20 }} testID="weekly-insight">
+            {insight}
+          </T>
+          <View style={styles.coachChips}>
+            {['Plan tomorrow', 'Why is my weight steady?', 'High-protein snacks'].map((q) => (
+              <Press
+                key={q}
+                onPress={() => router.push({ pathname: '/coach', params: { ask: q } })}
+                style={styles.coachChip}
+                accessibilityLabel={`Ask the coach: ${q}`}
+              >
+                <T variant="micro" weight="medium" tone="onInk">
+                  {q}
+                </T>
+              </Press>
+            ))}
+          </View>
+          <Press onPress={() => router.push('/coach')} style={styles.coachInput} accessibilityLabel="Ask your coach anything">
+            <T variant="caption" tone="faint" style={{ flex: 1 }}>
+              Ask your coach anything…
+            </T>
+            <View style={styles.coachSend}>
+              <ArrowUp size={14} color={color.onInk} strokeWidth={2.4} />
+            </View>
+          </Press>
+        </View>
+
         <View style={styles.card} testID="weight-section">
           <View style={styles.rowBetween}>
             <View>
@@ -198,6 +252,26 @@ export default function ProgressScreen() {
 }
 
 const styles = StyleSheet.create({
+  coachCard: { backgroundColor: color.ink, borderRadius: radius.hero, padding: space.lg, gap: space.md },
+  orb: { width: 34, height: 34, borderRadius: 17, marginBottom: 2 },
+  coachChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  coachChip: {
+    height: 30,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    justifyContent: 'center',
+  },
+  coachInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 44,
+    paddingLeft: 16,
+    paddingRight: 5,
+    borderRadius: radius.pill,
+    backgroundColor: color.surface,
+  },
+  coachSend: { width: 34, height: 34, borderRadius: 17, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: color.surface, borderRadius: radius.card, padding: space.lg, gap: space.sm },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, paddingHorizontal: 10, borderRadius: radius.pill },

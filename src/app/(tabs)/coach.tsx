@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowUp, Eye, Plus, Square } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
@@ -108,6 +108,7 @@ export default function CoachScreen() {
   const { meals, totals, targets, remaining } = useDay();
   const busy = chat.some((m) => m.status === 'streaming');
   const left = remainingQuota(tier, 'coach', used);
+  const { ask } = useLocalSearchParams<{ ask?: string }>();
 
   useEffect(() => {
     const t = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
@@ -150,6 +151,17 @@ export default function CoachScreen() {
       patchChat(reply.id, { text: message, status: stopped ? 'done' : 'error' });
     }
   };
+
+  // A question handed over from another screen (for example the weekly insight) is sent once.
+  const askedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (ask && askedRef.current !== ask) {
+      askedRef.current = ask;
+      void send(ask);
+      router.setParams({ ask: undefined });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask]);
 
   const logIdea = (idea: MealIdea) => {
     const at = now();

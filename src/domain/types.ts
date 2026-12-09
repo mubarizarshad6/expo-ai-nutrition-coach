@@ -24,6 +24,8 @@ export interface FoodItem {
   confidence: Confidence;
   /** True when the model suggested the item (for example cooking oil) but did not see it. */
   inferred?: boolean;
+  /** Roughly where the food is in the photo, 0 to 1 from the top left, when the model could tell. */
+  at?: { x: number; y: number };
 }
 
 export interface Meal {

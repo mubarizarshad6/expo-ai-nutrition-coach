@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDay } from '@/data/hooks';
 import { extraFor, isSharingQuestion } from '@/domain/extras';
 import { formatKcal, resizeItem, slotForHour, SLOT_LABEL } from '@/domain/nutrition';
-import type { Confidence } from '@/domain/types';
+import type { Confidence, FoodItem } from '@/domain/types';
 import { now } from '@/lib/clock';
 import { newId } from '@/lib/id';
 import { sessionTotal, useScan } from '@/services/scanSession';
@@ -160,29 +160,7 @@ export default function ReviewScreen() {
           )}
           {photo && status !== 'ready' ? <Brackets /> : null}
           {status === 'analyzing' && photo ? <Sweep /> : null}
-          {status === 'ready' && photo ? (
-            <View style={styles.pins} accessibilityElementsHidden>
-              {items.slice(0, 4).map((item, i) => (
-                <View key={item.id} style={styles.pin}>
-                  <View style={styles.pinNum}>
-                    <T variant="micro" weight="semibold" tone="onInk">
-                      {i + 1}
-                    </T>
-                  </View>
-                  <T variant="micro" weight="medium" numberOfLines={1}>
-                    {item.name}
-                  </T>
-                </View>
-              ))}
-              {items.length > 4 ? (
-                <View style={styles.pin}>
-                  <T variant="micro" weight="medium">
-                    +{items.length - 4} more
-                  </T>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
+          {status === 'ready' && photo ? <PhotoPins items={items} /> : null}
         </View>
 
         {status === 'analyzing' ? (
@@ -228,8 +206,6 @@ export default function ReviewScreen() {
                 ? `Logging this puts you ${formatKcal(-after)} kcal over today.`
                 : `Leaves ${formatKcal(after)} kcal for the rest of today.`}
             </T>
-
-            {result ? <TipBanner text={`${result.scoreReason} Meal score ${result.score} of 10.`} /> : null}
 
             {result?.questions.filter((q) => !answered.includes(q)).length ? (
               <View style={styles.card}>
@@ -298,16 +274,79 @@ export default function ReviewScreen() {
 
       {status === 'ready' ? (
         <Animated.View entering={FadeIn.duration(250)} style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
-          <RoundButton icon={PenLine} onPress={() => router.replace('/describe')} label="Describe it instead" size={52} />
-          <Button
-            label={`Log ${SLOT_LABEL[slot].toLowerCase()}, ${formatKcal(total.kcal)} kcal`}
-            icon={Check}
-            onPress={log}
-            disabled={items.length === 0}
-            testID="log-meal"
-            style={{ flex: 1 }}
-          />
+          <View style={styles.grabber} />
+          {result ? <TipBanner text={`${result.scoreReason} Meal score ${result.score} of 10.`} /> : null}
+          <View style={styles.footerRow}>
+            <RoundButton icon={PenLine} onPress={() => router.replace('/describe')} label="Describe it instead" size={52} />
+            <Button
+              label={`Log ${SLOT_LABEL[slot].toLowerCase()}, ${formatKcal(total.kcal)} kcal`}
+              icon={Check}
+              onPress={log}
+              disabled={items.length === 0}
+              testID="log-meal"
+              style={{ flex: 1 }}
+            />
+          </View>
         </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Numbered labels placed where the model says each food sits. The photo is drawn with "cover", so
+ * positions are mapped through the same crop. Items without a position fall back to a row.
+ */
+function PhotoPins({ items }: { items: FoodItem[] }) {
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const aspect = 4 / 3;
+  const scale = Math.max(box.w / aspect, box.h);
+  const dispW = scale * aspect;
+  const dispH = scale;
+  const offX = (box.w - dispW) / 2;
+  const offY = (box.h - dispH) / 2;
+  const placed = items.filter((i) => i.at).slice(0, 5);
+  const loose = items.filter((i) => !i.at).slice(0, 3);
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      pointerEvents="none"
+      accessibilityElementsHidden
+    >
+      {box.w > 0
+        ? placed.map((item, i) => {
+            const x = Math.min(box.w - 70, Math.max(8, offX + item.at!.x * dispW - 14));
+            const y = Math.min(box.h - 36, Math.max(8, offY + item.at!.y * dispH - 14));
+            return (
+              <View key={item.id} style={[styles.pin, { position: 'absolute', left: x, top: y }]}>
+                <View style={styles.pinNum}>
+                  <T variant="micro" weight="semibold" tone="onInk">
+                    {i + 1}
+                  </T>
+                </View>
+                <T variant="micro" weight="medium" numberOfLines={1}>
+                  {item.name}
+                </T>
+              </View>
+            );
+          })
+        : null}
+      {loose.length ? (
+        <View style={styles.pins}>
+          {loose.map((item, i) => (
+            <View key={item.id} style={styles.pin}>
+              <View style={styles.pinNum}>
+                <T variant="micro" weight="semibold" tone="onInk">
+                  {placed.length + i + 1}
+                </T>
+              </View>
+              <T variant="micro" weight="medium" numberOfLines={1}>
+                {item.name}
+              </T>
+            </View>
+          ))}
+        </View>
       ) : null}
     </View>
   );
@@ -414,13 +453,17 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
+    gap: space.md,
     paddingHorizontal: gutter,
-    paddingTop: space.md,
+    paddingTop: space.sm,
     backgroundColor: color.surface,
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
+    shadowColor: '#000',
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: -4 },
   },
+  footerRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: color.sunk },
 });

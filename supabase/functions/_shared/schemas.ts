@@ -23,6 +23,7 @@ export const scanResultSchema = z.object({
         macros,
         confidence: z.enum(['low', 'medium', 'high']),
         inferred: z.boolean().optional(),
+        at: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
       }),
     )
     .max(12),

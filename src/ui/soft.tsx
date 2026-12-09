@@ -141,12 +141,14 @@ export function SegmentRing({
   stroke,
   value,
   segments = 30,
+  track = color.sunk,
   children,
 }: {
   size: number;
   stroke: number;
   value: number;
   segments?: number;
+  track?: string;
   children?: React.ReactNode;
 }) {
   const r = (size - stroke) / 2;
@@ -171,7 +173,7 @@ export function SegmentRing({
             cy={size / 2}
             r={r}
             fill="none"
-            stroke={i < filled ? 'url(#segRing)' : color.sunk}
+            stroke={i < filled ? 'url(#segRing)' : track}
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${seg - gap} ${c - seg + gap}`}

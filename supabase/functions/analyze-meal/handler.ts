@@ -21,7 +21,8 @@ You estimate the nutrition of a meal from a photo or a description. Reply with o
   "title": string,                   // short, plain name of the meal, e.g. "Chicken burrito bowl"
   "items": [{ "name": string, "portion": string, "grams": number,
               "macros": { "kcal": number, "protein": number, "carbs": number, "fat": number },
-              "confidence": "low" | "medium" | "high" }],
+              "confidence": "low" | "medium" | "high",
+              "at": { "x": number, "y": number } }],   // photo only: rough center of the food, 0-1 from top left
   "score": integer 1-10,             // how well the meal balances protein, fiber and energy density
   "scoreReason": string,             // one sentence, under 140 characters
   "questions": string[]              // up to 3 yes/no questions about things the photo cannot show

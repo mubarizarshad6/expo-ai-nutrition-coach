@@ -101,11 +101,11 @@ export function todayMeals(today: string): Meal[] {
 /** The meal the demo scans: a restaurant double burger with fries. */
 export function demoBurgerItems(): FoodItem[] {
   return [
-    item('Beef patties', '2 smashed', 180, 40, 0, 36),
-    item('Brioche bun', '1 bun', 75, 7, 38, 4),
-    item('Cheddar', '2 slices', 40, 10, 0, 13, { confidence: 'medium' }),
-    item('Lettuce and tomato', 'a few leaves', 30, 0, 2, 0),
-    item('French fries', 'medium side', 150, 5, 62, 22, { confidence: 'medium' }),
+    item('Beef patties', '2 smashed', 180, 40, 0, 36, { at: { x: 0.3, y: 0.27 } }),
+    item('Brioche bun', '1 bun', 75, 7, 38, 4, { at: { x: 0.44, y: 0.09 } }),
+    item('Cheddar', '2 slices', 40, 10, 0, 13, { confidence: 'medium', at: { x: 0.6, y: 0.33 } }),
+    item('Lettuce and tomato', 'a few leaves', 30, 0, 2, 0, { at: { x: 0.13, y: 0.4 } }),
+    item('French fries', 'medium side', 150, 5, 62, 22, { confidence: 'medium', at: { x: 0.55, y: 0.72 } }),
   ];
 }
 

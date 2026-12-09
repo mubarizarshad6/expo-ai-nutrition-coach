@@ -1,5 +1,6 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Barcode, Camera, ChevronRight, Droplet, Drumstick, Flame, PenLine, Plus, Settings2, Sparkles, Wheat } from 'lucide-react-native';
+import { Barcode, Camera, ChevronRight, Droplet, Drumstick, Flame, PenLine, Plus, Sparkles, Wheat } from 'lucide-react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,10 +12,10 @@ import type { MacroKey, Meal, MealSlot } from '@/domain/types';
 import { now } from '@/lib/clock';
 import { MealPhoto, Ticker } from '@/ui/nutrition';
 import { Press } from '@/ui/Press';
-import { HeaderWash, IconDot, RoundButton, SegmentRing, TAB_BAR_SPACE, TipBanner } from '@/ui/soft';
+import { IconDot, SegmentRing, TAB_BAR_SPACE, TipBanner } from '@/ui/soft';
 import { T } from '@/ui/Text';
 import { WaterRow } from '@/ui/WaterRow';
-import { color, gutter, macroColor, macroTint, radius, space } from '@/theme/tokens';
+import { color, gutter, macroColor, macroTint, radius, space, wash } from '@/theme/tokens';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const MACRO_ICON = { protein: Drumstick, carbs: Wheat, fat: Droplet } as const;
@@ -148,59 +149,78 @@ export default function TodayScreen() {
   const next = slotForHour(clock.getHours() + clock.getMinutes() / 60);
   const over = remaining < 0;
 
+  const heroPhoto = [...meals].reverse().find((m) => m.photo)?.photo ?? 'demo:pancakes';
+
   return (
     <View style={{ flex: 1, backgroundColor: color.ground }}>
-      <HeaderWash height={380} />
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + space.sm, paddingBottom: TAB_BAR_SPACE }}>
-        <View style={[styles.pad, styles.topRow]}>
-          <View style={styles.brand}>
-            <Flame size={14} color={color.ink} fill={color.ink} />
-            <T variant="caption" weight="semibold" numeric>
-              {streak > 1 ? `${streak}-day streak` : 'Plateful'}
-            </T>
+      <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
+        <View style={[styles.hero, { paddingTop: insets.top + space.sm }]}>
+          <MealPhoto photo={heroPhoto} style={StyleSheet.absoluteFill} blur={26} />
+          <LinearGradient colors={['rgba(20,20,24,0.25)', 'rgba(20,20,24,0.05)', 'rgba(20,20,24,0.45)']} style={StyleSheet.absoluteFill} />
+          <View style={[styles.pad, styles.topRow]}>
+            <View style={styles.brand}>
+              <LinearGradient colors={wash.today} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.brandDot} />
+              <T weight="semibold" tone="onInk">
+                Plateful
+              </T>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              {streak > 1 ? (
+                <View style={styles.streak} accessible accessibilityLabel={`${streak} day logging streak`}>
+                  <Flame size={13} color={color.onInk} fill={color.onInk} />
+                  <T variant="caption" weight="semibold" tone="onInk" numeric>
+                    {streak}
+                  </T>
+                </View>
+              ) : null}
+              <Press
+                onPress={() => router.push('/settings')}
+                accessibilityLabel="Settings"
+                testID="open-settings"
+                style={styles.avatar}
+                scaleTo={0.92}
+              >
+                <T weight="semibold">{(name || 'P').slice(0, 1).toUpperCase()}</T>
+              </Press>
+            </View>
           </View>
-          <RoundButton icon={Settings2} onPress={() => router.push('/settings')} label="Settings" testID="open-settings" />
-        </View>
 
-        <View style={[styles.pad, styles.hero]}>
-          <View style={{ flex: 1, gap: space.xs }}>
-            <T variant="caption" tone="soft">
-              {clock.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
-            </T>
-            <T variant="headline" weight="medium">
-              {greeting(clock.getHours())}
-              {name ? `,\n${name}` : ''}
-            </T>
-          </View>
-          <SegmentRing size={128} stroke={8} value={Math.min(1, totals.kcal / targets.kcal)}>
-            <Ticker
-              value={Math.abs(remaining)}
-              render={(text) => (
-                <T
-                  variant="display"
-                  weight="black"
-                  numeric
-                  testID="kcal-left"
-                  tone={over ? 'over' : 'ink'}
-                  style={{ fontSize: 32, lineHeight: 36 }}
-                >
-                  {text}
+          <View style={[styles.pad, styles.heroBody]}>
+            <View style={{ flex: 1, gap: space.xs }}>
+              <T variant="caption" tone="onInk" style={{ opacity: 0.85 }}>
+                {clock.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+              </T>
+              <T variant="headline" weight="medium" tone="onInk">
+                {greeting(clock.getHours())}
+                {name ? `,\n${name}` : ''}
+              </T>
+              <View style={styles.statusChip}>
+                <View style={[styles.statusDot, { backgroundColor: over ? color.over : color.protein }]} />
+                <T variant="micro" weight="medium" tone="onInk" numeric>
+                  {formatKcal(totals.kcal)} of {formatKcal(targets.kcal)} kcal
                 </T>
-              )}
-            />
-            <T variant="micro" weight="medium" tone="soft">
-              {over ? 'kcal over' : 'kcal left'}
-            </T>
-          </SegmentRing>
-        </View>
-        <T variant="caption" tone="soft" style={[styles.pad, { marginTop: -space.sm }]} numeric>
-          {formatKcal(totals.kcal)} of {formatKcal(targets.kcal)} kcal target
-        </T>
+              </View>
+            </View>
+            <SegmentRing size={124} stroke={7} value={Math.min(1, totals.kcal / targets.kcal)} track="rgba(255,255,255,0.28)">
+              <Ticker
+                value={Math.abs(remaining)}
+                render={(text) => (
+                  <T variant="display" weight="black" numeric testID="kcal-left" tone="onInk" style={{ fontSize: 32, lineHeight: 36 }}>
+                    {text}
+                  </T>
+                )}
+              />
+              <T variant="micro" weight="medium" tone="onInk" style={{ opacity: 0.85, letterSpacing: 0.6 }}>
+                {over ? 'kcal over' : 'kcal left'}
+              </T>
+            </SegmentRing>
+          </View>
 
-        <View style={[styles.pad, styles.pills]}>
-          {MACROS.map((m) => (
-            <StatPill key={m} macro={m} eaten={totals[m]} target={targets[m]} />
-          ))}
+          <View style={[styles.pad, styles.pills]}>
+            {MACROS.map((m) => (
+              <StatPill key={m} macro={m} eaten={totals[m]} target={targets[m]} />
+            ))}
+          </View>
         </View>
 
         <View style={styles.sheet}>
@@ -251,16 +271,32 @@ export default function TodayScreen() {
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: gutter },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  brand: {
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandDot: { width: 22, height: 22, borderRadius: 11 },
+  streak: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 32,
+    paddingHorizontal: 11,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+  },
+  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
+  heroBody: { flexDirection: 'row', alignItems: 'flex-end', gap: space.lg, marginTop: 110 },
+  statusChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 32,
-    paddingHorizontal: 12,
+    alignSelf: 'flex-start',
+    height: 26,
+    paddingHorizontal: 10,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.7)',
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    marginTop: space.xs,
   },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.xl, marginBottom: space.lg },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  hero: { paddingBottom: space.xxxl + space.md, overflow: 'hidden', backgroundColor: color.ink },
   pills: { flexDirection: 'row', gap: space.sm, marginTop: space.lg },
   pill: {
     flex: 1,
@@ -274,7 +310,7 @@ const styles = StyleSheet.create({
     paddingRight: 10,
   },
   sheet: {
-    marginTop: space.xl,
+    marginTop: -radius.sheet,
     backgroundColor: color.surface,
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,

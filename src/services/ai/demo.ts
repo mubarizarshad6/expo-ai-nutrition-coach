@@ -84,6 +84,50 @@ function replyFor(message: string, ctx: CoachContext): CoachReply {
       ],
     };
   }
+  if (m.includes('snack')) {
+    return {
+      text: `Three snacks that add protein without eating into your day, all under 200 kcal:`,
+      suggestions: [
+        {
+          title: 'Greek yogurt with berries',
+          macros: { kcal: 160, protein: 18, carbs: 16, fat: 3 },
+          why: '18 g of protein, and it feels like dessert.',
+        },
+        {
+          title: 'Cottage cheese and pineapple',
+          macros: { kcal: 179, protein: 20, carbs: 18, fat: 3 },
+          why: 'Already in your meal plan this week.',
+        },
+        {
+          title: 'Edamame with sea salt',
+          macros: { kcal: 190, protein: 17, carbs: 13, fat: 8 },
+          why: 'Savory, filling, and plant protein.',
+        },
+      ],
+    };
+  }
+  if (m.includes('tomorrow') || m.includes('plan')) {
+    return {
+      text: `Tomorrow, lead with protein so the evening is easier. Aim for about ${ctx.targets.kcal} kcal and ${ctx.targets.protein} g of protein, split like this:`,
+      suggestions: [
+        {
+          title: 'Spinach and feta egg scramble',
+          macros: { kcal: 353, protein: 26, carbs: 26, fat: 17 },
+          why: 'A third of your protein before 9 AM.',
+        },
+        {
+          title: 'Chicken, quinoa and roast pepper bowl',
+          macros: { kcal: 476, protein: 44, carbs: 48, fat: 12 },
+          why: 'Lunch that keeps you full through the afternoon.',
+        },
+        {
+          title: 'Miso salmon with greens and rice',
+          macros: { kcal: 507, protein: 38, carbs: 46, fat: 19 },
+          why: 'Leaves room for a snack.',
+        },
+      ],
+    };
+  }
   if (m.includes('plateau') || m.includes('stuck') || m.includes('weight')) {
     return {
       text: 'Your trend is still moving down, about 0.36 kg a week over the last fortnight. Daily weigh-ins bounce with salt, water and sleep, so judge by the trend line, not a single morning. If it holds flat for three weeks, we can take 100 kcal off your target.',
