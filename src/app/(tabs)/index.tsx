@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Barcode, ChevronRight, Flame, PenLine, Plus, ScanLine, Settings2, Sparkles } from 'lucide-react-native';
+import { Barcode, Camera, ChevronRight, Droplet, Drumstick, Flame, PenLine, Plus, Settings2, Sparkles, Wheat } from 'lucide-react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,55 +9,46 @@ import { useApp } from '@/data/store';
 import { formatKcal, MACRO_LABEL, MACROS, mealTotal, slotForHour, SLOT_LABEL } from '@/domain/nutrition';
 import type { MacroKey, Meal, MealSlot } from '@/domain/types';
 import { now } from '@/lib/clock';
-import { Card } from '@/ui/Card';
-import { MealPhoto, PlateBar, Ticker } from '@/ui/nutrition';
+import { MealPhoto, Ticker } from '@/ui/nutrition';
 import { Press } from '@/ui/Press';
-import { Ring } from '@/ui/Ring';
-import { T, Voice } from '@/ui/Text';
+import { HeaderWash, IconDot, RoundButton, SegmentRing, TAB_BAR_SPACE, TipBanner } from '@/ui/soft';
+import { T } from '@/ui/Text';
 import { WaterRow } from '@/ui/WaterRow';
-import { color, gutter, macroColor, radius, space } from '@/theme/tokens';
+import { color, gutter, macroColor, macroTint, radius, space } from '@/theme/tokens';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-const ON_INK: Record<MacroKey, string> = { protein: color.proteinOnInk, carbs: color.carbsOnInk, fat: color.fatOnInk };
+const MACRO_ICON = { protein: Drumstick, carbs: Wheat, fat: Droplet } as const;
 
-function greeting(hour: number) {
-  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-}
+const greeting = (hour: number) => (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
 
-function MacroTile({ macro, eaten, target }: { macro: MacroKey; eaten: number; target: number }) {
+function StatPill({ macro, eaten, target }: { macro: MacroKey; eaten: number; target: number }) {
   const over = eaten > target * 1.05;
   return (
-    <View style={styles.macroTile} accessible accessibilityLabel={`${MACRO_LABEL[macro]} ${Math.round(eaten)} of ${target} grams`}>
-      <Ring
-        size={58}
-        stroke={6}
-        value={eaten / target}
-        color={ON_INK[macro]}
-        track="rgba(255,255,255,0.14)"
-        overColor={over ? '#FFFFFF' : undefined}
-      >
-        <T variant="caption" weight="heavy" tone="onInk" numeric>
+    <View style={styles.pill} accessible accessibilityLabel={`${MACRO_LABEL[macro]} ${Math.round(eaten)} of ${target} grams`}>
+      <IconDot icon={MACRO_ICON[macro]} tint={macroTint[macro]} ink={macroColor[macro]} size={30} />
+      <View>
+        <T variant="caption" weight="semibold" numeric tone={over ? 'over' : 'ink'}>
           {Math.round(eaten)}
+          <T variant="micro" tone="soft">
+            /{target}g
+          </T>
         </T>
-      </Ring>
-      <T variant="caption" weight="bold" tone="onInk">
-        {MACRO_LABEL[macro]}
-      </T>
-      <T variant="micro" tone="onInk" numeric style={{ opacity: 0.6, marginTop: -4 }}>
-        of {target} g
-      </T>
+        <T variant="micro" tone="soft">
+          {MACRO_LABEL[macro]}
+        </T>
+      </View>
     </View>
   );
 }
 
-function MealCard({ meal }: { meal: Meal }) {
+function MealRow({ meal }: { meal: Meal }) {
   const total = mealTotal(meal);
   const SourceIcon = meal.source === 'barcode' ? Barcode : meal.source === 'plan' ? Sparkles : PenLine;
   return (
     <Press
       testID={`meal-${meal.slot}`}
       onPress={() => router.push(`/meal/${meal.id}`)}
-      style={styles.mealCard}
+      style={styles.mealRow}
       accessibilityLabel={`${SLOT_LABEL[meal.slot]}, ${meal.title}, ${total.kcal} calories`}
       scaleTo={0.98}
     >
@@ -65,16 +56,18 @@ function MealCard({ meal }: { meal: Meal }) {
         {meal.photo ? (
           <MealPhoto photo={meal.photo} style={StyleSheet.absoluteFill} />
         ) : (
-          <SourceIcon size={22} color={color.inkSoft} strokeWidth={1.8} />
+          <SourceIcon size={20} color={color.inkSoft} strokeWidth={1.8} />
         )}
       </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <T variant="micro" weight="semibold" tone="soft">
-          {SLOT_LABEL[meal.slot]}, {time(meal.loggedAt)}
-        </T>
-        <T weight="bold" numberOfLines={1}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T weight="medium" numberOfLines={1}>
           {meal.title}
         </T>
+        <View style={styles.macroDots}>
+          <T variant="micro" tone="soft">
+            {SLOT_LABEL[meal.slot]}, {time(meal.loggedAt)}
+          </T>
+        </View>
         <View style={styles.macroDots}>
           {MACROS.map((m) => (
             <View key={m} style={styles.macroDot}>
@@ -86,8 +79,8 @@ function MealCard({ meal }: { meal: Meal }) {
           ))}
         </View>
       </View>
-      <View style={styles.kcalChip}>
-        <T weight="heavy" numeric>
+      <View style={{ alignItems: 'flex-end' }}>
+        <T weight="semibold" numeric>
           {formatKcal(total.kcal)}
         </T>
         <T variant="micro" tone="soft">
@@ -99,21 +92,21 @@ function MealCard({ meal }: { meal: Meal }) {
 }
 
 /** The next meal slot with nothing in it is an invitation, not an empty hole. */
-function NextMealCard({ slot }: { slot: MealSlot }) {
+function NextMeal({ slot }: { slot: MealSlot }) {
   const actions = [
-    { label: 'Scan', icon: ScanLine, href: '/scan' as const, ink: true },
+    { label: 'Scan', icon: Camera, href: '/scan' as const, ink: true },
     { label: 'Describe', icon: PenLine, href: '/describe' as const, ink: false },
     { label: 'Barcode', icon: Barcode, href: '/barcode' as const, ink: false },
   ];
   return (
-    <Card style={{ gap: space.md }} testID="next-meal">
+    <View style={styles.next} testID="next-meal">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <View style={styles.plus}>
-          <Plus size={20} color={color.ink} strokeWidth={2.4} />
+          <Plus size={18} color={color.ink} strokeWidth={2.2} />
         </View>
         <View style={{ flex: 1 }}>
-          <T weight="bold">Log {SLOT_LABEL[slot].toLowerCase()}</T>
-          <T variant="caption" tone="soft">
+          <T weight="medium">Log {SLOT_LABEL[slot].toLowerCase()}</T>
+          <T variant="micro" tone="soft">
             A photo is fastest. You can fix anything after.
           </T>
         </View>
@@ -127,21 +120,21 @@ function NextMealCard({ slot }: { slot: MealSlot }) {
             accessibilityLabel={`${label} ${SLOT_LABEL[slot].toLowerCase()}`}
             testID={`next-${label.toLowerCase()}`}
           >
-            <Icon size={16} color={ink ? color.onInk : color.ink} strokeWidth={2.2} />
-            <T variant="caption" weight="bold" tone={ink ? 'onInk' : 'ink'}>
+            <Icon size={15} color={ink ? color.onInk : color.ink} strokeWidth={2} />
+            <T variant="caption" weight="medium" tone={ink ? 'onInk' : 'ink'}>
               {label}
             </T>
           </Press>
         ))}
       </View>
-    </Card>
+    </View>
   );
 }
 
 function coachLine(remaining: number, proteinLeft: number): string {
-  if (remaining < 0) return `You're ${formatKcal(-remaining)} kcal over today. One day doesn't move the trend; tomorrow starts fresh.`;
+  if (remaining < 0) return `${formatKcal(-remaining)} kcal over today. One day doesn't move your trend; tomorrow starts fresh.`;
   if (proteinLeft > 30)
-    return `Protein is the one to watch tonight: ${Math.round(proteinLeft)} g to go in about ${formatKcal(remaining)} kcal.`;
+    return `Protein is behind: ${Math.round(proteinLeft)} g to go in about ${formatKcal(remaining)} kcal. Ask for dinner ideas.`;
   return `Nicely balanced so far. ${formatKcal(remaining)} kcal left for the rest of the day.`;
 }
 
@@ -156,136 +149,157 @@ export default function TodayScreen() {
   const over = remaining < 0;
 
   return (
-    <ScrollView
-      style={{ backgroundColor: color.ground }}
-      contentContainerStyle={{ paddingTop: insets.top + space.md, paddingBottom: space.xxxl, paddingHorizontal: gutter, gap: space.md }}
-    >
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <T variant="caption" tone="soft" weight="medium">
-            {clock.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-          </T>
-          <T variant="headline" weight="heavy" numberOfLines={1} style={{ fontSize: 25 }}>
-            {greeting(clock.getHours())}
-            {name ? `, ${name}` : ''}
-          </T>
+    <View style={{ flex: 1, backgroundColor: color.ground }}>
+      <HeaderWash height={380} />
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + space.sm, paddingBottom: TAB_BAR_SPACE }}>
+        <View style={[styles.pad, styles.topRow]}>
+          <View style={styles.brand}>
+            <Flame size={14} color={color.ink} fill={color.ink} />
+            <T variant="caption" weight="semibold" numeric>
+              {streak > 1 ? `${streak}-day streak` : 'Plateful'}
+            </T>
+          </View>
+          <RoundButton icon={Settings2} onPress={() => router.push('/settings')} label="Settings" testID="open-settings" />
         </View>
-        <View style={styles.headerRight}>
-          {streak > 1 ? (
-            <View style={styles.streak} accessible accessibilityLabel={`${streak} day logging streak`}>
-              <Flame size={15} color={color.highlight} fill={color.highlight} />
-              <T variant="caption" weight="bold" numeric>
-                {streak}
-              </T>
-            </View>
-          ) : null}
-          <Press onPress={() => router.push('/settings')} accessibilityLabel="Settings" style={styles.iconButton} testID="open-settings">
-            <Settings2 size={19} color={color.ink} strokeWidth={1.9} />
-          </Press>
-        </View>
-      </View>
 
-      <Card tone="ink" style={{ gap: space.lg, marginTop: space.sm }}>
-        <View>
-          <Ticker
-            value={Math.abs(remaining)}
-            render={(text) => (
-              <T variant="hero" weight="black" numeric testID="kcal-left" style={{ color: over ? color.proteinOnInk : color.onInk }}>
-                {text}
-              </T>
-            )}
-          />
-          <T tone="onInk" style={{ opacity: 0.75, marginTop: space.xs }}>
-            {over ? 'kcal over your' : 'kcal left of'} {formatKcal(targets.kcal)} target
-          </T>
+        <View style={[styles.pad, styles.hero]}>
+          <View style={{ flex: 1, gap: space.xs }}>
+            <T variant="caption" tone="soft">
+              {clock.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+            </T>
+            <T variant="headline" weight="medium">
+              {greeting(clock.getHours())}
+              {name ? `,\n${name}` : ''}
+            </T>
+          </View>
+          <SegmentRing size={128} stroke={8} value={Math.min(1, totals.kcal / targets.kcal)}>
+            <Ticker
+              value={Math.abs(remaining)}
+              render={(text) => (
+                <T
+                  variant="display"
+                  weight="black"
+                  numeric
+                  testID="kcal-left"
+                  tone={over ? 'over' : 'ink'}
+                  style={{ fontSize: 32, lineHeight: 36 }}
+                >
+                  {text}
+                </T>
+              )}
+            />
+            <T variant="micro" weight="medium" tone="soft">
+              {over ? 'kcal over' : 'kcal left'}
+            </T>
+          </SegmentRing>
         </View>
-        <PlateBar meals={meals} target={targets.kcal} onInk />
-        <View style={styles.macroRow}>
+        <T variant="caption" tone="soft" style={[styles.pad, { marginTop: -space.sm }]} numeric>
+          {formatKcal(totals.kcal)} of {formatKcal(targets.kcal)} kcal target
+        </T>
+
+        <View style={[styles.pad, styles.pills]}>
           {MACROS.map((m) => (
-            <MacroTile key={m} macro={m} eaten={totals[m]} target={targets[m]} />
+            <StatPill key={m} macro={m} eaten={totals[m]} target={targets[m]} />
           ))}
         </View>
-      </Card>
 
-      <Press onPress={() => router.push('/coach')} style={styles.coach} accessibilityLabel="Open the coach" scaleTo={0.98}>
-        <View style={styles.coachMark}>
-          <Sparkles size={18} color={color.caution} />
+        <View style={styles.sheet}>
+          <View style={styles.grabber} />
+          <Press onPress={() => router.push('/coach')} accessibilityLabel="Open the coach" scaleTo={0.98}>
+            <TipBanner text={coachLine(remaining, targets.protein - totals.protein)} />
+          </Press>
+
+          <View style={styles.sectionHead}>
+            <T weight="medium">Today’s meals</T>
+            <Press onPress={() => router.push('/scan')} style={styles.snap} accessibilityLabel="Snap a meal">
+              <Camera size={14} color={color.ink} strokeWidth={2} />
+              <T variant="micro" weight="medium">
+                Snap meal
+              </T>
+            </Press>
+          </View>
+          <View style={{ gap: space.xs }}>
+            {meals.map((m) => (
+              <Animated.View key={m.id} entering={FadeIn.duration(250)}>
+                <MealRow meal={m} />
+              </Animated.View>
+            ))}
+          </View>
+          {!slotsLogged.has(next) ? <NextMeal slot={next} /> : null}
+
+          <View style={styles.water}>
+            <View style={styles.sectionHeadTight}>
+              <T weight="medium">Water</T>
+              <T variant="caption" tone="soft" numeric>
+                {water} of {targets.waterGlasses} glasses
+              </T>
+            </View>
+            <WaterRow glasses={water} target={targets.waterGlasses} onChange={(n) => setWater(day, n)} />
+          </View>
+          <Press onPress={() => router.push('/progress')} style={styles.more} accessibilityLabel="See progress">
+            <T variant="caption" weight="medium" tone="soft">
+              See this week
+            </T>
+            <ChevronRight size={14} color={color.inkSoft} />
+          </Press>
         </View>
-        <Voice style={{ flex: 1, fontSize: 16, lineHeight: 22 }}>{coachLine(remaining, targets.protein - totals.protein)}</Voice>
-        <ChevronRight size={18} color={color.inkSoft} />
-      </Press>
-
-      <View style={styles.sectionHead}>
-        <T variant="title" weight="heavy">
-          Meals
-        </T>
-        <T variant="caption" tone="soft">
-          {meals.length === 0 ? 'Nothing yet' : `${meals.length} logged`}
-        </T>
-      </View>
-      {meals.map((m) => (
-        <Animated.View key={m.id} entering={FadeIn.duration(250)}>
-          <MealCard meal={m} />
-        </Animated.View>
-      ))}
-      {!slotsLogged.has(next) ? <NextMealCard slot={next} /> : null}
-
-      <Card style={{ gap: space.md, marginTop: space.sm }}>
-        <View style={styles.waterHead}>
-          <T weight="bold">Water</T>
-          <T variant="caption" tone="soft" numeric>
-            {water} of {targets.waterGlasses} glasses
-          </T>
-        </View>
-        <WaterRow glasses={water} target={targets.waterGlasses} onChange={(n) => setWater(day, n)} />
-      </Card>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: 2 },
-  streak: {
+  pad: { paddingHorizontal: gutter },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  brand: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 11,
-    height: 38,
+    gap: 6,
+    height: 32,
+    paddingHorizontal: 12,
     borderRadius: radius.pill,
-    backgroundColor: color.surface,
+    backgroundColor: 'rgba(255,255,255,0.7)',
   },
-  iconButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 19, backgroundColor: color.surface },
-  macroRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingTop: space.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255,255,255,0.18)',
-  },
-  macroTile: { flex: 1, alignItems: 'center', gap: 6 },
-  coach: {
+  hero: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.xl, marginBottom: space.lg },
+  pills: { flexDirection: 'row', gap: space.sm, marginTop: space.lg },
+  pill: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
+    gap: 8,
     backgroundColor: color.surface,
-    borderRadius: radius.card,
-    padding: space.lg,
+    borderRadius: radius.pill,
+    paddingVertical: 7,
+    paddingLeft: 7,
+    paddingRight: 10,
   },
-  coachMark: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.carbsTint, alignItems: 'center', justifyContent: 'center' },
-  sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: space.md },
-  mealCard: {
+  sheet: {
+    marginTop: space.xl,
+    backgroundColor: color.surface,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    padding: gutter,
+    paddingTop: space.md,
+    gap: space.md,
+    minHeight: 600,
+  },
+  grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: color.sunk, marginBottom: space.xs },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.sm },
+  sectionHeadTight: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  snap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    backgroundColor: color.surface,
-    borderRadius: radius.card,
-    padding: space.md,
+    gap: 6,
+    height: 30,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    backgroundColor: color.ground,
   },
+  mealRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   thumb: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.photo,
+    width: 58,
+    height: 58,
+    borderRadius: 18,
     overflow: 'hidden',
     backgroundColor: color.ground,
     alignItems: 'center',
@@ -293,16 +307,9 @@ const styles = StyleSheet.create({
   },
   macroDots: { flexDirection: 'row', gap: space.md },
   macroDot: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  kcalChip: {
-    alignItems: 'center',
-    minWidth: 60,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: radius.control,
-    backgroundColor: color.ground,
-  },
-  plus: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.carbsTint, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  next: { gap: space.md, padding: space.md, borderRadius: radius.card, backgroundColor: color.ground },
+  plus: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: space.sm },
   action: {
     flex: 1,
@@ -310,10 +317,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    height: 42,
-    borderRadius: radius.control,
-    backgroundColor: color.ground,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: color.surface,
   },
-  actionInk: { backgroundColor: color.ink },
-  waterHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  actionInk: { backgroundColor: color.primary },
+  water: { gap: space.md, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.rule, marginTop: space.sm },
+  more: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 4, paddingVertical: space.sm },
 });

@@ -21,7 +21,7 @@
       "package": "com.example.plateful",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#2B1830"
+        "backgroundColor": "#F3F3F5"
       },
       "permissions": ["CAMERA", "POST_NOTIFICATIONS"],
       "predictiveBackGestureEnabled": true
@@ -36,7 +36,7 @@
       "expo-apple-authentication",
       ["expo-camera", { "cameraPermission": "Plateful uses the camera to photograph meals and scan barcodes so it can estimate their nutrition.", "recordAudioAndroid": false }],
       ["expo-image-picker", { "photosPermission": "Plateful lets you pick a meal photo from your library to estimate its nutrition." }],
-      ["expo-notifications", { "color": "#2B1830" }],
+      ["expo-notifications", { "color": "#151517" }],
       "@react-native-google-signin/google-signin"
     ],
     "experiments": {

@@ -9,5 +9,5 @@ export function Card({ style, tone = 'surface', ...rest }: ViewProps & { tone?: 
 
 const styles = StyleSheet.create({
   card: { backgroundColor: color.surface, borderRadius: radius.card, padding: space.lg },
-  ink: { backgroundColor: color.ink, borderRadius: radius.hero, padding: space.xl },
+  ink: { backgroundColor: color.primary, borderRadius: radius.hero, padding: space.xl },
 });

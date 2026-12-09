@@ -22,6 +22,7 @@ import { now } from '@/lib/clock';
 import { newId } from '@/lib/id';
 import { ai, AiError, type CoachContext } from '@/services/ai';
 import { Press } from '@/ui/Press';
+import { HeaderWash, TAB_BAR_SPACE } from '@/ui/soft';
 import { T, Voice } from '@/ui/Text';
 import { color, font, gutter, radius, space } from '@/theme/tokens';
 
@@ -176,9 +177,10 @@ export default function CoachScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.ground }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <HeaderWash height={260} />
       <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
         <View style={styles.titleRow}>
-          <T variant="headline" weight="heavy">
+          <T variant="headline" weight="medium">
             Coach
           </T>
           {tier === 'free' ? (
@@ -231,7 +233,7 @@ export default function CoachScreen() {
         </ScrollView>
       ) : null}
 
-      <View style={[styles.composer, { paddingBottom: space.md }]}>
+      <View style={[styles.composer, { paddingBottom: TAB_BAR_SPACE - space.sm }]}>
         <TextInput
           testID="coach-input"
           value={draft}
@@ -268,20 +270,14 @@ export default function CoachScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: gutter,
-    paddingBottom: space.md,
-    gap: space.xs,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: color.rule,
-  },
+  header: { paddingHorizontal: gutter, paddingBottom: space.md, gap: space.xs },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   context: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   thread: { paddingHorizontal: gutter, paddingVertical: space.lg, gap: space.xl },
   userRow: { alignItems: 'flex-end' },
   userBubble: {
     maxWidth: '82%',
-    backgroundColor: color.ink,
+    backgroundColor: color.primary,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 18,
@@ -301,7 +297,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: color.ink,
     alignItems: 'center',
     justifyContent: 'center',
@@ -322,5 +318,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: color.ink,
   },
-  send: { width: 46, height: 46, borderRadius: 23, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' },
+  send: { width: 46, height: 46, borderRadius: 23, backgroundColor: color.primary, alignItems: 'center', justifyContent: 'center' },
 });

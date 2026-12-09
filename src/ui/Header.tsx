@@ -3,9 +3,9 @@ import { ChevronLeft, X } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Press } from '@/ui/Press';
+import { RoundButton } from '@/ui/soft';
 import { T } from '@/ui/Text';
-import { color, gutter, space } from '@/theme/tokens';
+import { gutter, space } from '@/theme/tokens';
 
 /** Top bar for pushed and modal screens: back or close on the left, an optional action on the right. */
 export function Header({
@@ -23,15 +23,13 @@ export function Header({
   const Icon = modal ? X : ChevronLeft;
   return (
     <View style={[styles.bar, { paddingTop: (inset ? insets.top : 0) + space.sm }]}>
-      <Press
+      <RoundButton
+        icon={Icon}
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        style={styles.button}
-        accessibilityLabel={modal ? 'Close' : 'Back'}
+        label={modal ? 'Close' : 'Back'}
         testID="header-back"
-      >
-        <Icon size={modal ? 22 : 26} color={color.ink} strokeWidth={2} />
-      </Press>
-      <T weight="bold" style={styles.title} numberOfLines={1}>
+      />
+      <T weight="medium" style={styles.title} numberOfLines={1}>
         {title}
       </T>
       <View style={styles.right}>{right}</View>
@@ -47,7 +45,6 @@ const styles = StyleSheet.create({
     paddingBottom: space.sm,
     backgroundColor: 'transparent',
   },
-  button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, textAlign: 'center' },
   right: { minWidth: 44, alignItems: 'flex-end' },
 });

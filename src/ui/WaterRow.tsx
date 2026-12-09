@@ -68,10 +68,10 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: color.ink,
+    borderWidth: 1,
+    borderColor: color.rule,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepInk: { backgroundColor: color.ink },
+  stepInk: { backgroundColor: color.primary },
 });

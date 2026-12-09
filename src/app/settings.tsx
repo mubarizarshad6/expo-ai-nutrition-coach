@@ -129,7 +129,7 @@ export default function Settings() {
               <Switch
                 value={r.enabled}
                 onValueChange={(on) => void toggle(r.id, on)}
-                trackColor={{ true: color.ink, false: color.sunk }}
+                trackColor={{ true: color.primary, false: color.sunk }}
                 thumbColor={color.surface}
                 {...({ activeThumbColor: color.surface } as object)}
                 accessibilityLabel={`${r.label} at ${formatTime(r.hour, r.minute)}`}
@@ -213,7 +213,7 @@ export default function Settings() {
 
 const styles = StyleSheet.create({
   group: { marginTop: space.xl, paddingHorizontal: gutter },
-  groupTitle: { paddingBottom: space.xs, borderBottomWidth: 1.5, borderBottomColor: color.ink },
+  groupTitle: { paddingBottom: space.xs, borderBottomWidth: 1, borderBottomColor: color.rule },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -225,5 +225,5 @@ const styles = StyleSheet.create({
   note: { paddingVertical: space.md },
   segment: { flexDirection: 'row', backgroundColor: color.ground, borderRadius: radius.control, padding: 3 },
   segmentItem: { paddingHorizontal: 12, height: 32, justifyContent: 'center', borderRadius: 9 },
-  segmentOn: { backgroundColor: color.ink },
+  segmentOn: { backgroundColor: color.primary },
 });

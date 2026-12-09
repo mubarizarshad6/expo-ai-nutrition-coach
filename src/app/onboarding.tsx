@@ -58,10 +58,10 @@ function Choice({
       scaleTo={0.985}
     >
       <View style={{ flex: 1, gap: 2 }}>
-        <T weight="bold" tone={on ? 'onInk' : 'ink'}>
+        <T weight="bold" tone="ink">
           {title}
         </T>
-        <T variant="caption" tone={on ? 'onInk' : 'soft'} style={on ? { opacity: 0.85 } : undefined}>
+        <T variant="caption" tone="soft">
           {body}
         </T>
       </View>
@@ -166,34 +166,29 @@ export default function Onboarding() {
 
   if (step === 'welcome') {
     return (
-      <View style={{ flex: 1, backgroundColor: color.ink }}>
-        <MealPhoto photo="demo:pancakes" style={styles.hero} />
+      <View style={{ flex: 1, backgroundColor: color.surface, paddingTop: insets.top + space.md }}>
+        <View style={styles.heroWrap}>
+          <MealPhoto photo="demo:pancakes" style={styles.hero} />
+        </View>
         <View style={[styles.welcome, { paddingBottom: insets.bottom + space.xl }]}>
-          <T variant="display" weight="black" tone="onInk" style={{ fontSize: 40, lineHeight: 42 }}>
+          <T variant="headline" weight="semibold" style={{ fontSize: 30, lineHeight: 36 }}>
             Photograph a plate. Know what’s on it.
           </T>
-          <T variant="bodyLarge" tone="onInk" style={{ opacity: 0.85 }}>
+          <T variant="bodyLarge" tone="soft">
             Plateful estimates calories and macros from a photo, lets you fix anything it gets wrong, and coaches you from your real
             numbers.
           </T>
-          <View style={{ gap: space.sm, marginTop: space.lg }}>
-            <Press onPress={() => setStep('goal')} style={styles.lightButton} testID="get-started" haptic>
-              <T variant="bodyLarge" weight="semibold">
-                Set my targets
-              </T>
-            </Press>
-            <Press
+          <View style={{ gap: space.sm, marginTop: space.md }}>
+            <Button label="Set my targets" onPress={() => setStep('goal')} testID="get-started" />
+            <Button
+              label="Explore with a sample month"
+              kind="secondary"
               onPress={() => {
                 loadDemo();
                 router.replace('/');
               }}
-              style={styles.ghostButton}
               testID="try-sample"
-            >
-              <T variant="bodyLarge" weight="semibold" tone="onInk">
-                Explore with a sample month
-              </T>
-            </Press>
+            />
           </View>
         </View>
       </View>
@@ -252,7 +247,7 @@ export default function Onboarding() {
                     accessibilityRole="radio"
                     accessibilityState={{ checked: p.sex === s }}
                   >
-                    <T weight="bold" tone={p.sex === s ? 'onInk' : 'ink'}>
+                    <T weight="semibold" tone="ink">
                       {s === 'female' ? 'Female' : 'Male'}
                     </T>
                   </Press>
@@ -326,7 +321,6 @@ export default function Onboarding() {
                 Your daily targets
               </T>
               <View style={styles.panel} testID="targets-panel">
-                <View style={styles.panelHeavy} />
                 <View style={styles.panelRow}>
                   <T variant="title" weight="heavy">
                     Calories
@@ -335,7 +329,6 @@ export default function Onboarding() {
                     {formatKcal(targets.kcal)}
                   </T>
                 </View>
-                <View style={styles.panelMid} />
                 {(
                   [
                     ['Protein', targets.protein],
@@ -395,36 +388,20 @@ export default function Onboarding() {
 }
 
 const styles = StyleSheet.create({
+  heroWrap: { flex: 1, marginHorizontal: gutter, borderRadius: radius.hero, overflow: 'hidden', backgroundColor: color.sunk },
   hero: { flex: 1 },
-  welcome: {
-    paddingHorizontal: gutter,
-    paddingTop: space.xxl,
-    gap: space.md,
-    backgroundColor: color.ink,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    marginTop: -radius.sheet,
-  },
-  lightButton: { height: 54, borderRadius: radius.control, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
-  ghostButton: {
-    height: 54,
-    borderRadius: radius.control,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.5)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  welcome: { paddingHorizontal: gutter, paddingTop: space.xxl, gap: space.md },
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: gutter - space.sm, gap: space.sm, height: 52 },
   backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   progress: { flex: 1, flexDirection: 'row', gap: 4, paddingRight: space.md },
   dash: { flex: 1, height: 4, borderRadius: 2, backgroundColor: color.sunk },
-  dashOn: { backgroundColor: color.ink },
+  dashOn: { backgroundColor: color.primary },
   body: { padding: gutter, paddingTop: space.lg },
-  choice: { padding: space.lg, borderRadius: radius.control, borderWidth: 1.5, borderColor: color.rule },
-  choiceOn: { backgroundColor: color.ink, borderColor: color.ink },
+  choice: { padding: space.lg, borderRadius: radius.control, borderWidth: 1, borderColor: color.rule },
+  choiceOn: { backgroundColor: color.primaryTint, borderColor: color.primary },
   segment: { flexDirection: 'row', backgroundColor: color.ground, borderRadius: radius.control, padding: 3 },
   segmentItem: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
-  segmentOn: { backgroundColor: color.ink },
+  segmentOn: { backgroundColor: color.surface, borderWidth: 1, borderColor: color.rule },
   stepRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -437,15 +414,15 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    borderWidth: 1.5,
-    borderColor: color.ink,
+    borderWidth: 1,
+    borderColor: color.rule,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  panel: { borderWidth: 1.5, borderColor: color.ink, padding: space.md },
-  panelHeavy: { height: 8, backgroundColor: color.ink, marginBottom: space.xs },
+  panel: { backgroundColor: color.surface, borderRadius: radius.card, borderWidth: 1, borderColor: color.rule, padding: space.lg },
+  panelHeavy: { height: 8, backgroundColor: color.primary, marginBottom: space.xs },
   panelRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  panelMid: { height: 4, backgroundColor: color.ink, marginTop: space.xs },
-  panelLine: { flexDirection: 'row', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: color.ink },
+  panelMid: { height: 4, backgroundColor: color.primary, marginTop: space.xs },
+  panelLine: { flexDirection: 'row', paddingVertical: 10, borderTopWidth: 1, borderTopColor: color.rule },
   footer: { paddingHorizontal: gutter, paddingTop: space.sm, gap: space.xs },
 });

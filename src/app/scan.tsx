@@ -161,8 +161,8 @@ export default function ScanScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#1A0F1D' },
-  dim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(26,15,29,0.18)' },
+  root: { flex: 1, backgroundColor: '#111113' },
+  dim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(17,17,19,0.18)' },
   top: {
     position: 'absolute',
     left: 0,
@@ -177,11 +177,11 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(26,15,29,0.45)',
+    backgroundColor: 'rgba(17,17,19,0.45)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modes: { flexDirection: 'row', backgroundColor: 'rgba(26,15,29,0.45)', borderRadius: radius.pill, padding: 3 },
+  modes: { flexDirection: 'row', backgroundColor: 'rgba(17,17,19,0.45)', borderRadius: radius.pill, padding: 3 },
   mode: { paddingHorizontal: 16, height: 34, borderRadius: radius.pill, justifyContent: 'center' },
   modeOn: { backgroundColor: color.surface },
   frame: { position: 'absolute', top: '20%', left: '9%', right: '9%', aspectRatio: 1 },
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     gap: space.xl,
     paddingTop: space.xxl,
-    backgroundColor: 'rgba(26,15,29,0.55)',
+    backgroundColor: 'rgba(17,17,19,0.55)',
   },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
   side: {

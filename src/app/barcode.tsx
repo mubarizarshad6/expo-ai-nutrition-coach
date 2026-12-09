@@ -213,7 +213,7 @@ export default function BarcodeScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#1A0F1D' },
+  root: { flex: 1, backgroundColor: '#111113' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.lg },
   round: {
     width: 44,
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     padding: gutter,
     paddingTop: space.xl,
   },
-  facts: { flexDirection: 'row', borderTopWidth: 1.5, borderBottomWidth: 1.5, borderColor: color.ink },
+  facts: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.rule },
   fact: { flex: 1, paddingVertical: space.md, alignItems: 'center' },
   servings: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
@@ -263,8 +263,8 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: color.ink,
+    borderWidth: 1,
+    borderColor: color.rule,
     alignItems: 'center',
     justifyContent: 'center',
   },

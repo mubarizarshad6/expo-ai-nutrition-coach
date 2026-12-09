@@ -2,24 +2,30 @@
 
 Plateful is a photo-first nutrition coach. People open it three to six times a day, usually holding a plate in the other hand. So every screen has to answer one question fast: how much is left today, and does this meal fit?
 
-## What the category does, and where it falls short
+## Direction (current)
 
-We looked at Cal AI, MacroFactor, Yazio and Lose It! before designing.
+The look follows a reference the client chose: light, calm and soft, in the style of current wellness apps.
 
-- **Cal AI** proved that one photo is the fastest way to log. The research also points to its weak spots:
-  - Mixed dishes and hidden cooking oil are where photo estimates go wrong.
-  - Its billing screen was criticised for showing a weekly price more prominently than the amount actually charged.
-- **MacroFactor** turns a photo into editable foods on a "plate" view. It also trends weight instead of reacting to each weigh-in.
-- **Yazio** and **Lose It!** lean on bright green and orange brand colors, calorie rings and stacks of rounded cards.
+- **Ground and surfaces.** A grey-white ground (`#F3F3F5`) with white cards at a 24 pt radius. There are no borders and almost no shadows: only round icon buttons and the floating tab bar lift slightly.
+- **One pastel wash.** A pink to lavender to mint gradient fades in behind the top of each main screen. The same wash fills the AI tip banners and today's bar on the chart.
+- **Type.** Plus Jakarta Sans, never heavier than semibold. Large numbers are set regular so they read light. Titles are medium.
+- **Actions.** Primary actions are near-black pills (`#151517`). Back, retake and settings are round white buttons.
+- **Colour means something.**
+  - Protein is green, carbs butter and fat sky blue, each with a pale tint for icon circles and tiles.
+  - Coral marks anything over budget.
+- **Rings and charts.**
+  - Today's calorie ring is drawn as short segments in a green to butter to blue gradient, with the rest in grey.
+  - The scan result shows a macro donut.
+  - The weekly chart uses soft grey pills, a dashed target line and one gradient pill for today, with its value in a black tag.
+- **Scan result.** The photo sits in a rounded frame with numbered food labels, under a round back button and a "Retake" pill. Below it come the title, a black "Medium confidence" chip, the donut card, an AI tip with the meal score, the questions and the editable items. A black "Log dinner" pill sits at the bottom.
+- **Tab bar.** A floating white pill: four icons, the active one in a black circle, and a pastel orb in the middle for scanning.
 
-Plateful takes the good parts and answers the weak ones:
+## History
 
-- The scan result shows its confidence.
-- Every item stays editable.
-- It asks about the oil it can't see.
-- The paywall shows the amount you're billed first.
+The first version used aubergine, heavy Libre Franklin and a printed Nutrition Facts panel. The second moved to cards and a dark hero. The client found both too bold, so the current direction replaced them.
 
-## Tokens
+## First-pass tokens (superseded)
+
 
 ### Color
 

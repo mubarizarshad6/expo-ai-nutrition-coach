@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Apple, Check, ChevronDown, Clock, Moon, Plus, ShoppingBasket, Sparkles, Sun, Sunrise } from 'lucide-react-native';
+import { Apple, Check, ChevronDown, Clock, Moon, Plus, ShoppingBasket, Sun, Sunrise } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -18,6 +18,7 @@ import { Card } from '@/ui/Card';
 import { listLayout } from '@/ui/motion';
 import { Press } from '@/ui/Press';
 import { Skeleton } from '@/ui/Skeleton';
+import { HeaderWash, Segmented, TAB_BAR_SPACE, TipBanner } from '@/ui/soft';
 import { T } from '@/ui/Text';
 import { color, gutter, macroColor, macroTint, radius, space } from '@/theme/tokens';
 
@@ -33,7 +34,7 @@ const SLOT_ICON: Record<MealSlot, { icon: typeof Sun; tint: string; ink: string 
   breakfast: { icon: Sunrise, tint: color.carbsTint, ink: color.caution },
   lunch: { icon: Sun, tint: color.fatTint, ink: color.onTrack },
   snack: { icon: Apple, tint: color.proteinTint, ink: color.protein },
-  dinner: { icon: Moon, tint: '#E7E3EC', ink: color.ink },
+  dinner: { icon: Moon, tint: '#ECEFF5', ink: '#5B6B8C' },
 };
 
 function PlannedCard({ meal, onLog }: { meal: PlannedMeal; onLog: () => void }) {
@@ -161,217 +162,197 @@ export default function PlanScreen() {
   };
 
   return (
-    <ScrollView
-      style={{ backgroundColor: color.ground }}
-      contentContainerStyle={{ paddingTop: insets.top + space.md, paddingBottom: space.xxxl }}
-      stickyHeaderIndices={[1]}
-    >
-      <View style={[styles.pad, { gap: 2 }]}>
-        <T variant="headline" weight="heavy">
-          Meal plan
-        </T>
-        <T tone="soft" numeric>
-          Built around {formatKcal(targets.kcal)} kcal and {targets.protein} g protein a day
-        </T>
-      </View>
-
-      <View style={styles.sticky}>
-        <View style={styles.segment}>
-          {(['meals', 'shop'] as const).map((t) => (
-            <Press
-              key={t}
-              onPress={() => setTab(t)}
-              style={[styles.segmentItem, tab === t && styles.segmentOn]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === t }}
-              testID={`plan-${t}`}
-            >
-              <T variant="caption" weight="bold" tone={tab === t ? 'ink' : 'soft'}>
-                {t === 'meals' ? 'Meals' : `Shopping list${itemCount ? ` (${itemCount})` : ''}`}
-              </T>
-            </Press>
-          ))}
+    <View style={{ flex: 1, backgroundColor: color.ground }}>
+      <HeaderWash height={300} />
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + space.lg, paddingBottom: TAB_BAR_SPACE }} stickyHeaderIndices={[1]}>
+        <View style={[styles.pad, { gap: 2, alignItems: 'center' }]}>
+          <T variant="headline" weight="medium">
+            Meal plan
+          </T>
+          <T variant="caption" tone="soft" numeric>
+            Built around {formatKcal(targets.kcal)} kcal and {targets.protein} g protein a day
+          </T>
         </View>
-      </View>
 
-      {isSample || !plan ? (
-        <View style={[styles.pad, { marginBottom: space.md }]}>
-          <View style={styles.sample}>
-            <View style={styles.sampleIcon}>
-              <Sparkles size={18} color={color.caution} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <T variant="caption" weight="bold">
-                {plan ? 'This is a sample week' : 'No plan yet'}
-              </T>
-              <T variant="micro" tone="soft">
-                Pro builds one around your targets and tastes.
-              </T>
-            </View>
-            <Press onPress={generate} style={styles.buildPill} accessibilityLabel="Build my plan" testID="build-plan">
-              <T variant="caption" weight="bold" tone="onInk">
-                Build mine
-              </T>
-            </Press>
+        <View style={styles.sticky}>
+          <Segmented
+            options={[
+              { id: 'meals' as const, label: 'Meals' },
+              { id: 'shop' as const, label: `Shopping list${itemCount ? ` (${itemCount})` : ''}` },
+            ]}
+            value={tab}
+            onChange={setTab}
+            testIDPrefix="plan"
+          />
+        </View>
+
+        {isSample || !plan ? (
+          <View style={[styles.pad, { marginBottom: space.md }]}>
+            <TipBanner
+              text={
+                plan
+                  ? 'This is a sample week. Pro builds one around your targets and tastes.'
+                  : 'No plan yet. Pro builds a week around your targets.'
+              }
+              action="Build mine"
+              onAction={() => void generate()}
+              actionTestID="build-plan"
+            />
           </View>
-        </View>
-      ) : null}
+        ) : null}
 
-      {state === 'generating' ? (
-        <View style={[styles.pad, { gap: space.md }]} testID="plan-generating">
-          <T weight="semibold">Building seven days of meals…</T>
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} height={92} radius={radius.card} />
-          ))}
-        </View>
-      ) : state === 'error' ? (
-        <View style={styles.pad}>
-          <Card style={{ gap: space.md }}>
-            <T variant="title" weight="heavy">
-              The plan didn’t come through
-            </T>
-            <T tone="soft">Your current plan is unchanged. Check your connection and try again.</T>
-            <Button label="Try again" onPress={generate} />
-          </Card>
-        </View>
-      ) : !plan ? null : tab === 'meals' && day ? (
-        <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
-            {plan.days.map((d, i) => {
-              const date = new Date(`${d.date}T12:00:00`);
-              const on = i === dayIndex;
-              return (
-                <Press
-                  key={d.date}
-                  onPress={() => setDayIndex(i)}
-                  style={[styles.day, on && styles.dayOn]}
-                  accessibilityLabel={date.toDateString()}
-                  accessibilityState={{ selected: on }}
-                  testID={`plan-day-${i}`}
-                >
-                  <T variant="micro" weight="bold" tone={on ? 'onInk' : 'soft'}>
-                    {d.date === today ? 'Today' : date.toLocaleDateString('en-US', { weekday: 'short' })}
-                  </T>
-                  <T variant="title" weight="heavy" tone={on ? 'onInk' : 'ink'} numeric>
-                    {date.getDate()}
-                  </T>
-                </Press>
-              );
-            })}
-          </ScrollView>
-
-          <View style={[styles.pad, { gap: space.md }]}>
-            <Card style={{ gap: space.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-                  <T variant="headline" weight="black" numeric>
-                    {formatKcal(dayTotals.kcal)}
-                  </T>
-                  <T tone="soft" numeric>
-                    of {formatKcal(targets.kcal)} kcal
-                  </T>
-                </View>
-                <T variant="caption" weight="bold" tone="soft">
-                  {day.meals.length} meals
-                </T>
-              </View>
-              <View style={styles.progressTrack}>
-                <View style={[styles.progressFill, { width: `${Math.min(100, (dayTotals.kcal / targets.kcal) * 100)}%` }]} />
-              </View>
-              <View style={{ flexDirection: 'row', gap: space.sm }}>
-                {MACROS.map((m) => (
-                  <View key={m} style={[styles.macroBox, { backgroundColor: macroTint[m] }]}>
-                    <T variant="micro" weight="bold" tone="soft">
-                      {MACRO_LABEL[m]}
-                    </T>
-                    <T weight="heavy" numeric>
-                      {Math.round(dayTotals[m])}
-                      <T variant="caption" tone="soft">
-                        /{targets[m]} g
-                      </T>
-                    </T>
-                  </View>
-                ))}
-              </View>
-            </Card>
-            {day.meals.map((m) => (
-              <PlannedCard key={`${day.date}-${m.slot}`} meal={m} onLog={() => logPlanned(m)} />
+        {state === 'generating' ? (
+          <View style={[styles.pad, { gap: space.md }]} testID="plan-generating">
+            <T weight="semibold">Building seven days of meals…</T>
+            {Array.from({ length: 4 }, (_, i) => (
+              <Skeleton key={i} height={92} radius={radius.card} />
             ))}
           </View>
-        </>
-      ) : (
-        <View style={[styles.pad, { gap: space.md }]} testID="shopping-list">
-          <Card style={styles.shopHead}>
-            <View style={styles.sampleIcon}>
-              <ShoppingBasket size={18} color={color.caution} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <T weight="bold">For the whole week</T>
-              <T variant="caption" tone="soft" numeric>
-                {checked.length} of {itemCount} in the basket
+        ) : state === 'error' ? (
+          <View style={styles.pad}>
+            <Card style={{ gap: space.md }}>
+              <T variant="title" weight="heavy">
+                The plan didn’t come through
               </T>
-            </View>
-          </Card>
-          {list.map((group) => (
-            <Card key={group.aisle} style={{ paddingVertical: space.sm }}>
-              <T variant="caption" weight="bold" tone="soft" style={{ paddingVertical: space.sm }}>
-                {AISLE[group.aisle]}
-              </T>
-              {group.lines.map((line) => {
-                const key = `${line.name}|${line.unit}`;
-                const done = checked.includes(key);
+              <T tone="soft">Your current plan is unchanged. Check your connection and try again.</T>
+              <Button label="Try again" onPress={generate} />
+            </Card>
+          </View>
+        ) : !plan ? null : tab === 'meals' && day ? (
+          <>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
+              {plan.days.map((d, i) => {
+                const date = new Date(`${d.date}T12:00:00`);
+                const on = i === dayIndex;
                 return (
                   <Press
-                    key={key}
-                    onPress={() => setChecked((c) => (done ? c.filter((k) => k !== key) : [...c, key]))}
-                    style={styles.line}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: done }}
-                    aria-checked={done}
-                    accessibilityLabel={`${line.name}, ${formatQuantity(line)}`}
-                    scaleTo={0.99}
+                    key={d.date}
+                    onPress={() => setDayIndex(i)}
+                    style={[styles.day, on && styles.dayOn]}
+                    accessibilityLabel={date.toDateString()}
+                    accessibilityState={{ selected: on }}
+                    testID={`plan-day-${i}`}
                   >
-                    <View style={[styles.box, done && styles.boxOn]}>
-                      {done ? <Check size={14} color={color.onInk} strokeWidth={3} /> : null}
-                    </View>
-                    <T style={[{ flex: 1 }, done && styles.struck]} tone={done ? 'faint' : 'ink'}>
-                      {line.name}
+                    <T variant="micro" weight="bold" tone={on ? 'onInk' : 'soft'}>
+                      {d.date === today ? 'Today' : date.toLocaleDateString('en-US', { weekday: 'short' })}
                     </T>
-                    <T tone="soft" numeric>
-                      {formatQuantity(line)}
+                    <T variant="title" weight="heavy" tone={on ? 'onInk' : 'ink'} numeric>
+                      {date.getDate()}
                     </T>
                   </Press>
                 );
               })}
+            </ScrollView>
+
+            <View style={[styles.pad, { gap: space.md }]}>
+              <Card style={{ gap: space.md }}>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                    <T variant="headline" weight="black" numeric>
+                      {formatKcal(dayTotals.kcal)}
+                    </T>
+                    <T tone="soft" numeric>
+                      of {formatKcal(targets.kcal)} kcal
+                    </T>
+                  </View>
+                  <T variant="caption" weight="bold" tone="soft">
+                    {day.meals.length} meals
+                  </T>
+                </View>
+                <View style={styles.progressTrack}>
+                  <View style={[styles.progressFill, { width: `${Math.min(100, (dayTotals.kcal / targets.kcal) * 100)}%` }]} />
+                </View>
+                <View style={{ flexDirection: 'row', gap: space.sm }}>
+                  {MACROS.map((m) => (
+                    <View key={m} style={[styles.macroBox, { backgroundColor: macroTint[m] }]}>
+                      <T variant="micro" weight="bold" tone="soft">
+                        {MACRO_LABEL[m]}
+                      </T>
+                      <T weight="heavy" numeric>
+                        {Math.round(dayTotals[m])}
+                        <T variant="caption" tone="soft">
+                          /{targets[m]} g
+                        </T>
+                      </T>
+                    </View>
+                  ))}
+                </View>
+              </Card>
+              {day.meals.map((m) => (
+                <PlannedCard key={`${day.date}-${m.slot}`} meal={m} onLog={() => logPlanned(m)} />
+              ))}
+            </View>
+          </>
+        ) : (
+          <View style={[styles.pad, { gap: space.md }]} testID="shopping-list">
+            <Card style={styles.shopHead}>
+              <View style={styles.sampleIcon}>
+                <ShoppingBasket size={18} color={color.caution} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T weight="bold">For the whole week</T>
+                <T variant="caption" tone="soft" numeric>
+                  {checked.length} of {itemCount} in the basket
+                </T>
+              </View>
             </Card>
-          ))}
-        </View>
-      )}
-    </ScrollView>
+            {list.map((group) => (
+              <Card key={group.aisle} style={{ paddingVertical: space.sm }}>
+                <T variant="caption" weight="bold" tone="soft" style={{ paddingVertical: space.sm }}>
+                  {AISLE[group.aisle]}
+                </T>
+                {group.lines.map((line) => {
+                  const key = `${line.name}|${line.unit}`;
+                  const done = checked.includes(key);
+                  return (
+                    <Press
+                      key={key}
+                      onPress={() => setChecked((c) => (done ? c.filter((k) => k !== key) : [...c, key]))}
+                      style={styles.line}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: done }}
+                      aria-checked={done}
+                      accessibilityLabel={`${line.name}, ${formatQuantity(line)}`}
+                      scaleTo={0.99}
+                    >
+                      <View style={[styles.box, done && styles.boxOn]}>
+                        {done ? <Check size={14} color={color.onInk} strokeWidth={3} /> : null}
+                      </View>
+                      <T style={[{ flex: 1 }, done && styles.struck]} tone={done ? 'faint' : 'ink'}>
+                        {line.name}
+                      </T>
+                      <T tone="soft" numeric>
+                        {formatQuantity(line)}
+                      </T>
+                    </Press>
+                  );
+                })}
+              </Card>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: gutter },
-  sticky: { backgroundColor: color.ground, paddingHorizontal: gutter, paddingVertical: space.md },
-  segment: { flexDirection: 'row', backgroundColor: color.sunk, borderRadius: radius.control, padding: 3 },
-  segmentItem: { flex: 1, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
-  segmentOn: { backgroundColor: color.surface },
-  sample: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
-    backgroundColor: color.surface,
-    borderRadius: radius.card,
-  },
+  sticky: { paddingHorizontal: gutter, paddingVertical: space.md },
   sampleIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.carbsTint, alignItems: 'center', justifyContent: 'center' },
-  buildPill: { height: 34, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: color.ink, justifyContent: 'center' },
   days: { paddingHorizontal: gutter, gap: space.sm, paddingBottom: space.md },
-  day: { width: 54, height: 66, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: color.surface },
-  dayOn: { backgroundColor: color.ink },
+  day: {
+    width: 52,
+    height: 64,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    backgroundColor: color.surface,
+  },
+  dayOn: { backgroundColor: color.primary },
   progressTrack: { height: 8, borderRadius: 4, backgroundColor: color.sunk, overflow: 'hidden' },
-  progressFill: { height: 8, borderRadius: 4, backgroundColor: color.ink },
+  progressFill: { height: 8, borderRadius: 4, backgroundColor: color.primary },
   macroBox: { flex: 1, borderRadius: radius.control, padding: space.md, gap: 2 },
   mealCard: { backgroundColor: color.surface, borderRadius: radius.card, overflow: 'hidden' },
   mealHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
@@ -395,7 +376,7 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 38,
     borderRadius: radius.control,
-    backgroundColor: color.ink,
+    backgroundColor: color.primary,
     marginTop: space.xs,
   },
   shopHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
@@ -411,11 +392,11 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 7,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: color.inkFaint,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  boxOn: { backgroundColor: color.ink, borderColor: color.ink },
+  boxOn: { backgroundColor: color.primary, borderColor: color.primary },
   struck: { textDecorationLine: 'line-through' },
 });

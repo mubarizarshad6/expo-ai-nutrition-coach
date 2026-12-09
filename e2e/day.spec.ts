@@ -73,8 +73,8 @@ test('scan dinner, fix the estimate, and log it', async ({ page }) => {
   await page.getByTestId('log-meal').click();
 
   await expect(page.getByTestId('kcal-left')).toHaveText('568');
-  await expect(page.getByText('kcal over your 1,820 target')).toBeVisible();
-  await expect(page.getByText('4 logged')).toBeVisible();
+  await expect(page.getByText('kcal over', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('meal-dinner')).toContainText('Double cheeseburger and fries');
   await shot(page, 'today-over');
   expect(errors).toEqual([]);
 });
@@ -103,7 +103,7 @@ test('barcode, weigh-in, plan and paywall', async ({ page }) => {
   await expect(page.getByTestId('barcode-found')).toContainText('Plain Greek yogurt 2%');
   await shot(page, 'barcode');
   await page.getByTestId('barcode-review').click();
-  await expect(page.getByText('Nutrition facts')).toBeVisible();
+  await expect(page.getByText('From the label')).toBeVisible();
   await page.getByTestId('log-meal').click();
   await expect(page.getByTestId('kcal-left')).toHaveText('496');
 

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Check, ChevronLeft, CircleCheck, HelpCircle, RotateCcw, TrendingUp } from 'lucide-react-native';
+import { Check, ChevronLeft, PenLine, RotateCcw, Sparkles } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -26,11 +26,11 @@ import { ItemRow } from '@/ui/ItemRow';
 import { listLayout } from '@/ui/motion';
 import { MealPhoto, NutritionPanel } from '@/ui/nutrition';
 import { Press } from '@/ui/Press';
-import { Ring } from '@/ui/Ring';
-import { T, Voice } from '@/ui/Text';
+import { HeaderWash, RoundButton, TipBanner } from '@/ui/soft';
+import { T } from '@/ui/Text';
 import { color, gutter, radius, space } from '@/theme/tokens';
 
-const PHOTO_HEIGHT = 300;
+const PHOTO_HEIGHT = 330;
 const STEPS = ['Finding each food', 'Estimating portions', 'Checking against your day'];
 
 /** The one orchestrated loading moment: a light sweeps the photo while the steps tick off. */
@@ -40,7 +40,7 @@ function Sweep() {
   useEffect(() => {
     if (!reduced) sweep.set(withRepeat(withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.quad) }), -1, true));
   }, [reduced, sweep]);
-  const line = useAnimatedStyle(() => ({ transform: [{ translateY: sweep.value * (PHOTO_HEIGHT - radius.sheet - 4) }] }));
+  const line = useAnimatedStyle(() => ({ transform: [{ translateY: sweep.value * (PHOTO_HEIGHT - 4) }] }));
   return (
     <>
       <View pointerEvents="none" style={styles.veil} />
@@ -56,8 +56,8 @@ function Analyzing() {
     return () => clearInterval(t);
   }, []);
   return (
-    <View style={{ gap: space.lg }}>
-      <T variant="headline" weight="heavy">
+    <View style={[styles.card, { gap: space.lg }]}>
+      <T variant="title" weight="medium">
         Reading your plate
       </T>
       <View style={styles.steps} accessibilityLiveRegion="polite" testID="analyzing">
@@ -88,7 +88,7 @@ function Failure({ code, message, onRetry }: { code: string; message: string; on
   const c = copy[code] ?? { title: 'The estimate didn’t come through', body: message };
   return (
     <View style={styles.failure} testID={`scan-error-${code}`}>
-      <T variant="title" weight="heavy">
+      <T variant="title" weight="medium">
         {c.title}
       </T>
       <T tone="soft">{c.body}</T>
@@ -111,7 +111,6 @@ export default function ReviewScreen() {
   const { status, photo, items, title, result, error, setItems, retry, commit, source } = useScan();
   const { targets, remaining } = useDay();
   const [answered, setAnswered] = useState<string[]>([]);
-  const [pastPhoto, setPastPhoto] = useState(false);
   const total = sessionTotal(items);
   const slot = slotForHour(now().getHours() + now().getMinutes() / 60);
   const after = remaining - total.kcal;
@@ -142,167 +141,171 @@ export default function ReviewScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.ground }}>
+      <HeaderWash height={360} />
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
-        bounces={false}
-        scrollEventThrottle={32}
-        onScroll={(e) => {
-          const past = e.nativeEvent.contentOffset.y > PHOTO_HEIGHT - insets.top - 64;
-          if (past !== pastPhoto) setPastPhoto(past);
+        contentContainerStyle={{
+          paddingTop: insets.top + 60,
+          paddingBottom: 130 + insets.bottom,
+          paddingHorizontal: gutter,
+          gap: space.md,
         }}
       >
         <View style={styles.photo}>
           {photo ? (
             <MealPhoto photo={photo} style={StyleSheet.absoluteFill} testID="review-photo" />
           ) : (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: color.ground }]} />
+            <View style={[StyleSheet.absoluteFill, styles.noPhoto]}>
+              <PenLine size={28} color={color.inkFaint} />
+            </View>
           )}
+          {photo && status !== 'ready' ? <Brackets /> : null}
           {status === 'analyzing' && photo ? <Sweep /> : null}
-        </View>
-        <View style={styles.sheet}>
-          {status === 'analyzing' ? (
-            <Analyzing />
-          ) : status === 'error' && error ? (
-            <Failure code={error.code} message={error.message} onRetry={retry} />
-          ) : status === 'ready' ? (
-            <Animated.View entering={FadeIn.duration(300)} style={{ gap: space.md }}>
-              <View style={{ gap: space.xs }}>
-                <T variant="caption" tone="soft">
-                  {SLOT_LABEL[slot]}, {now().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-                </T>
-                <T variant="headline" weight="heavy" testID="review-title">
-                  {title}
-                </T>
-              </View>
-              <View style={[styles.fit, { backgroundColor: after < 0 ? color.proteinTint : color.fatTint }]}>
-                {after < 0 ? <TrendingUp size={18} color={color.over} /> : <CircleCheck size={18} color={color.onTrack} />}
-                <T weight="semibold" tone={after < 0 ? 'over' : 'onTrack'} testID="review-fit" style={{ flex: 1 }}>
-                  {after < 0
-                    ? `Logging this puts you ${formatKcal(-after)} kcal over today.`
-                    : `Leaves ${formatKcal(after)} kcal for the rest of today.`}
-                </T>
-              </View>
-
-              <NutritionPanel
-                testID="nutrition-panel"
-                title={source === 'barcode' ? 'Nutrition facts' : 'Nutrition estimate'}
-                totals={total}
-                targets={targets}
-                confidence={confidence}
-                note={
-                  source === 'barcode'
-                    ? 'From the product’s label in Open Food Facts.'
-                    : result?.questions.length
-                      ? 'Sauces and oil the photo can’t show are the biggest unknowns.'
-                      : undefined
-                }
-              />
-
-              {result?.questions.filter((q) => !answered.includes(q)).length ? (
-                <View style={styles.card}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                    <HelpCircle size={18} color={color.caution} />
-                    <T weight="bold">Anything the photo missed?</T>
+          {status === 'ready' && photo ? (
+            <View style={styles.pins} accessibilityElementsHidden>
+              {items.slice(0, 4).map((item, i) => (
+                <View key={item.id} style={styles.pin}>
+                  <View style={styles.pinNum}>
+                    <T variant="micro" weight="semibold" tone="onInk">
+                      {i + 1}
+                    </T>
                   </View>
-                  {result.questions
-                    .filter((q) => !answered.includes(q))
-                    .map((q) => (
-                      <Animated.View key={q} exiting={FadeOut.duration(150)} style={styles.question}>
-                        <T style={{ flex: 1 }}>{q}</T>
-                        <Press onPress={() => answer(q)} style={styles.yes} accessibilityLabel={`Yes: ${q}`}>
-                          <T variant="caption" weight="bold" tone="onInk">
-                            Yes
-                          </T>
-                        </Press>
-                        <Press onPress={() => setAnswered((a) => [...a, q])} style={styles.no} accessibilityLabel={`No: ${q}`}>
-                          <T variant="caption" weight="bold">
-                            No
-                          </T>
-                        </Press>
-                      </Animated.View>
-                    ))}
-                </View>
-              ) : null}
-
-              <View style={styles.card}>
-                <View style={styles.listHead}>
-                  <T weight="bold">On the plate</T>
-                  <T variant="caption" tone="soft">
-                    {items.length} {items.length === 1 ? 'item' : 'items'}
+                  <T variant="micro" weight="medium" numberOfLines={1}>
+                    {item.name}
                   </T>
                 </View>
-                <Animated.View layout={listLayout}>
-                  {items.map((item) => (
-                    <ItemRow
-                      key={item.id}
-                      item={item}
-                      onChange={(next) => setItems(items.map((i) => (i.id === item.id ? next : i)))}
-                      onRemove={() => setItems(items.filter((i) => i.id !== item.id))}
-                    />
-                  ))}
-                </Animated.View>
-              </View>
-
-              {result ? (
-                <View style={[styles.card, styles.score]}>
-                  <Ring
-                    size={60}
-                    stroke={6}
-                    value={result.score / 10}
-                    color={result.score >= 7 ? color.fat : result.score >= 4 ? color.carbs : color.protein}
-                    track={color.sunk}
-                  >
-                    <T variant="title" weight="black" numeric>
-                      {result.score}
-                    </T>
-                  </Ring>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <T variant="caption" weight="bold">
-                      Meal score, out of 10
-                    </T>
-                    <Voice style={{ fontSize: 16, lineHeight: 22 }}>{result.scoreReason}</Voice>
-                  </View>
+              ))}
+              {items.length > 4 ? (
+                <View style={styles.pin}>
+                  <T variant="micro" weight="medium">
+                    +{items.length - 4} more
+                  </T>
                 </View>
               ) : null}
-              <T variant="micro" tone="faint">
-                Estimates, not lab measurements. Plateful is not medical advice.
-              </T>
-            </Animated.View>
+            </View>
           ) : null}
         </View>
+
+        {status === 'analyzing' ? (
+          <Analyzing />
+        ) : status === 'error' && error ? (
+          <Failure code={error.code} message={error.message} onRetry={retry} />
+        ) : status === 'ready' ? (
+          <Animated.View entering={FadeIn.duration(300)} style={{ gap: space.md }}>
+            <View style={{ gap: 6, marginTop: space.xs }}>
+              <T variant="title" weight="medium" testID="review-title" style={{ fontSize: 22, lineHeight: 28 }}>
+                {title}
+              </T>
+              <View style={styles.titleRow}>
+                <T variant="caption" tone="soft" style={{ flex: 1 }}>
+                  {SLOT_LABEL[slot]}, {now().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}, {items.length}{' '}
+                  {items.length === 1 ? 'item' : 'items'}
+                </T>
+                <View style={styles.confidence}>
+                  <Sparkles size={12} color={color.onInk} />
+                  <T variant="micro" weight="medium" tone="onInk">
+                    {source === 'barcode' ? 'From the label' : CONFIDENCE_LABEL[confidence]}
+                  </T>
+                </View>
+              </View>
+            </View>
+
+            <NutritionPanel
+              testID="nutrition-panel"
+              title={source === 'barcode' ? 'Nutrition facts' : 'Nutrition estimate'}
+              totals={total}
+              targets={targets}
+              confidence={confidence}
+              note={source === 'barcode' ? 'From the product’s label in Open Food Facts.' : undefined}
+            />
+            <T
+              variant="caption"
+              weight="medium"
+              tone={after < 0 ? 'over' : 'onTrack'}
+              testID="review-fit"
+              style={{ paddingHorizontal: space.xs }}
+            >
+              {after < 0
+                ? `Logging this puts you ${formatKcal(-after)} kcal over today.`
+                : `Leaves ${formatKcal(after)} kcal for the rest of today.`}
+            </T>
+
+            {result ? <TipBanner text={`${result.scoreReason} Meal score ${result.score} of 10.`} /> : null}
+
+            {result?.questions.filter((q) => !answered.includes(q)).length ? (
+              <View style={styles.card}>
+                <T weight="medium">Anything the photo missed?</T>
+                {result.questions
+                  .filter((q) => !answered.includes(q))
+                  .map((q) => (
+                    <Animated.View key={q} exiting={FadeOut.duration(150)} style={styles.question}>
+                      <T variant="caption" style={{ flex: 1 }}>
+                        {q}
+                      </T>
+                      <Press onPress={() => answer(q)} style={styles.yes} accessibilityLabel={`Yes: ${q}`}>
+                        <T variant="caption" weight="medium" tone="onInk">
+                          Yes
+                        </T>
+                      </Press>
+                      <Press onPress={() => setAnswered((a) => [...a, q])} style={styles.no} accessibilityLabel={`No: ${q}`}>
+                        <T variant="caption" weight="medium">
+                          No
+                        </T>
+                      </Press>
+                    </Animated.View>
+                  ))}
+              </View>
+            ) : null}
+
+            <View style={styles.card}>
+              <View style={styles.listHead}>
+                <T weight="medium">On the plate</T>
+                <T variant="caption" tone="soft">
+                  Tap − or + to adjust
+                </T>
+              </View>
+              <Animated.View layout={listLayout}>
+                {items.map((item) => (
+                  <ItemRow
+                    key={item.id}
+                    item={item}
+                    onChange={(next) => setItems(items.map((i) => (i.id === item.id ? next : i)))}
+                    onRemove={() => setItems(items.filter((i) => i.id !== item.id))}
+                  />
+                ))}
+              </Animated.View>
+            </View>
+            <T variant="micro" tone="faint" align="center">
+              Estimates, not lab measurements. Plateful is not medical advice.
+            </T>
+          </Animated.View>
+        ) : null}
       </ScrollView>
 
-      {pastPhoto ? <Animated.View entering={FadeIn.duration(150)} style={[styles.solidBar, { height: insets.top + 60 }]} /> : null}
       <View style={[styles.topBar, { top: insets.top + space.sm }]} pointerEvents="box-none">
-        <Press
-          onPress={() => router.back()}
-          style={[styles.round, pastPhoto && styles.roundOnLight]}
-          accessibilityLabel="Back"
-          testID="review-back"
-        >
-          <ChevronLeft size={22} color={pastPhoto ? color.ink : color.onInk} />
-        </Press>
+        <RoundButton icon={ChevronLeft} onPress={() => router.back()} label="Back" testID="review-back" />
+        <T weight="medium">{status === 'analyzing' ? 'Analyzing' : 'Review meal'}</T>
         {photo ? (
-          <Press
-            onPress={() => router.replace('/scan')}
-            style={[styles.retake, pastPhoto && styles.roundOnLight]}
-            accessibilityLabel="Retake photo"
-          >
-            <RotateCcw size={15} color={pastPhoto ? color.ink : color.onInk} />
-            <T variant="caption" weight="semibold" tone={pastPhoto ? 'ink' : 'onInk'}>
+          <Press onPress={() => router.replace('/scan')} style={styles.retake} accessibilityLabel="Retake photo">
+            <RotateCcw size={14} color={color.ink} />
+            <T variant="caption" weight="medium">
               Retake
             </T>
           </Press>
-        ) : null}
+        ) : (
+          <View style={{ width: 40 }} />
+        )}
       </View>
 
       {status === 'ready' ? (
         <Animated.View entering={FadeIn.duration(250)} style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
+          <RoundButton icon={PenLine} onPress={() => router.replace('/describe')} label="Describe it instead" size={52} />
           <Button
             label={`Log ${SLOT_LABEL[slot].toLowerCase()}, ${formatKcal(total.kcal)} kcal`}
+            icon={Check}
             onPress={log}
             disabled={items.length === 0}
             testID="log-meal"
+            style={{ flex: 1 }}
           />
         </Animated.View>
       ) : null}
@@ -310,42 +313,73 @@ export default function ReviewScreen() {
   );
 }
 
+const CONFIDENCE_LABEL: Record<Confidence, string> = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' };
+
+/** Viewfinder corners over the photo, as on the camera. */
+function Brackets() {
+  const c = { position: 'absolute' as const, width: 26, height: 26, borderColor: 'rgba(255,255,255,0.9)' };
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={[c, { top: 16, left: 16, borderTopWidth: 2, borderLeftWidth: 2, borderTopLeftRadius: 10 }]} />
+      <View style={[c, { top: 16, right: 16, borderTopWidth: 2, borderRightWidth: 2, borderTopRightRadius: 10 }]} />
+      <View style={[c, { bottom: 16, left: 16, borderBottomWidth: 2, borderLeftWidth: 2, borderBottomLeftRadius: 10 }]} />
+      <View style={[c, { bottom: 16, right: 16, borderBottomWidth: 2, borderRightWidth: 2, borderBottomRightRadius: 10 }]} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  photo: { height: PHOTO_HEIGHT, backgroundColor: color.ink, overflow: 'hidden' },
+  photo: { height: PHOTO_HEIGHT, borderRadius: radius.hero, overflow: 'hidden', backgroundColor: color.sunk },
+  noPhoto: { alignItems: 'center', justifyContent: 'center', backgroundColor: color.surface },
   sweep: {
     position: 'absolute',
     left: 0,
     right: 0,
     top: 0,
-    height: 4,
-    backgroundColor: color.highlight,
-    shadowColor: color.highlight,
+    height: 3,
+    backgroundColor: color.onInk,
+    shadowColor: '#fff',
     shadowOpacity: 0.9,
     shadowRadius: 12,
   },
-  sheet: {
-    marginTop: -radius.sheet,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    backgroundColor: color.ground,
-    paddingHorizontal: gutter,
-    paddingTop: space.xl,
-    minHeight: 400,
+  veil: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(21,21,23,0.18)' },
+  pins: { position: 'absolute', left: 14, right: 14, bottom: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  pin: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 28,
+    paddingLeft: 4,
+    paddingRight: 10,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    maxWidth: 170,
   },
+  pinNum: { width: 20, height: 20, borderRadius: 10, backgroundColor: color.primary, alignItems: 'center', justifyContent: 'center' },
   steps: { gap: space.md },
-  veil: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,24,48,0.25)' },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   stepDot: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: color.inkFaint,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepNow: { borderColor: color.ink, borderWidth: 2 },
-  stepDone: { backgroundColor: color.ink, borderColor: color.ink },
+  stepNow: { borderColor: color.primary, borderWidth: 2 },
+  stepDone: { backgroundColor: color.primary, borderColor: color.primary },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  confidence: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    backgroundColor: color.primary,
+  },
+  card: { backgroundColor: color.surface, borderRadius: radius.card, padding: space.lg, gap: space.md },
   question: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -354,32 +388,18 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: color.rule,
   },
-  yes: { height: 34, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: color.ink, justifyContent: 'center' },
-  no: { height: 34, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: color.ground, justifyContent: 'center' },
+  yes: { height: 32, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: color.primary, justifyContent: 'center' },
+  no: { height: 32, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: color.ground, justifyContent: 'center' },
   listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  score: { flexDirection: 'row', gap: space.lg, alignItems: 'center' },
-  card: { backgroundColor: color.surface, borderRadius: radius.card, padding: space.lg, gap: space.md },
-  fit: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.control },
-  failure: { gap: space.md, paddingTop: space.sm },
-  solidBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    backgroundColor: color.surface,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: color.rule,
-  },
-  roundOnLight: { backgroundColor: color.ground },
+  failure: { gap: space.md, padding: space.lg, borderRadius: radius.card, backgroundColor: color.surface },
   topBar: {
     position: 'absolute',
-    left: space.lg,
-    right: space.lg,
+    left: gutter,
+    right: gutter,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(26,15,29,0.5)', alignItems: 'center', justifyContent: 'center' },
   retake: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -387,17 +407,20 @@ const styles = StyleSheet.create({
     height: 36,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(26,15,29,0.5)',
+    backgroundColor: color.surface,
   },
   footer: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
     paddingHorizontal: gutter,
     paddingTop: space.md,
     backgroundColor: color.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: color.rule,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
   },
 });

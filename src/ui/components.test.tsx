@@ -12,18 +12,17 @@ const targets = { kcal: 1820, protein: 134, carbs: 184, fat: 61 };
 describe('NutritionPanel', () => {
   it('shows calories, each macro as a share of the day, and its confidence', async () => {
     await render(<NutritionPanel totals={{ kcal: 1331, protein: 62, carbs: 102, fat: 75 }} targets={targets} confidence="medium" />);
-    expect(screen.getByText('Nutrition estimate')).toBeTruthy();
+    expect(screen.getByLabelText('Nutrition estimate, Medium confidence')).toBeTruthy();
     expect(screen.getByLabelText('1,331 calories')).toBeTruthy();
     expect(screen.getByText('46% of day')).toBeTruthy();
     expect(screen.getByText('123% of day')).toBeTruthy();
-    expect(screen.getByLabelText('Medium confidence')).toBeTruthy();
   });
 
   it('can be titled as label facts for barcode products', async () => {
     await render(
       <NutritionPanel title="Nutrition facts" totals={{ kcal: 124, protein: 17, carbs: 7, fat: 3 }} targets={targets} confidence="high" />,
     );
-    expect(screen.getByText('Nutrition facts')).toBeTruthy();
+    expect(screen.getByLabelText('Nutrition facts, High confidence')).toBeTruthy();
   });
 });
 

@@ -28,7 +28,7 @@ export interface TProps extends TextProps {
   align?: TextStyle['textAlign'];
 }
 
-/** Libre Franklin, the face of the printed nutrition label, for everything read as data. */
+/** Plus Jakarta Sans at calm weights for everything. */
 export function T({ variant = 'body', weight = 'regular', tone = 'ink', numeric, align, style, ...rest }: TProps) {
   return (
     <Text
@@ -37,19 +37,19 @@ export function T({ variant = 'body', weight = 'regular', tone = 'ink', numeric,
         type[variant],
         { fontFamily: font[weight], color: toneColor[tone], textAlign: align },
         numeric && { fontVariant: ['tabular-nums'] },
-        variant === 'hero' || variant === 'display' ? { letterSpacing: -1.5 } : variant === 'headline' ? { letterSpacing: -0.6 } : null,
+        variant === 'hero' || variant === 'display' ? { letterSpacing: -1 } : variant === 'headline' ? { letterSpacing: -0.4 } : null,
         style,
       ]}
     />
   );
 }
 
-/** Newsreader, reserved for the coach's voice so advice reads differently from numbers. */
+/** The coach's voice: the same family, regular weight, a little larger for reading. */
 export function Voice({ style, italic, ...rest }: TextProps & { italic?: boolean }) {
   return (
     <Text
       {...rest}
-      style={[{ fontFamily: italic ? font.voiceItalic : font.voice, fontSize: 18, lineHeight: 26, color: color.ink }, style]}
+      style={[{ fontFamily: italic ? font.voiceItalic : font.voice, fontSize: 16, lineHeight: 24, color: color.ink }, style]}
     />
   );
 }

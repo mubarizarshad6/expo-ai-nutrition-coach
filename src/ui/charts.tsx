@@ -4,9 +4,9 @@ import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop, Text as SvgT
 
 import type { TrendPoint } from '@/domain/progress';
 import { T } from '@/ui/Text';
-import { color, font } from '@/theme/tokens';
+import { color, font, wash } from '@/theme/tokens';
 
-function useWidth(initial = 350) {
+function useWidth(initial = 330) {
   const [width, setWidth] = useState(initial);
   return { width, onLayout: (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width)) };
 }
@@ -17,27 +17,27 @@ const shortDate = (key: string) => {
 };
 
 /**
- * Daily weigh-ins as faint dots, the smoothed trend as the one solid line. Reading the line instead
- * of the dots is the whole point, so the line carries all the weight.
+ * Daily weigh-ins as faint dots, the smoothed trend as the one solid line over a soft mint wash.
+ * Reading the line instead of the dots is the point, so the line carries the weight.
  */
-export function WeightChart({ points, height = 190 }: { points: TrendPoint[]; height?: number }) {
+export function WeightChart({ points, height = 160 }: { points: TrendPoint[]; height?: number }) {
   const { width, onLayout } = useWidth();
   if (points.length < 2) {
     return (
       <View style={[styles.empty, { height }]}>
-        <T tone="soft" align="center">
+        <T variant="caption" tone="soft" align="center">
           Two weigh-ins draw your trend line.
         </T>
       </View>
     );
   }
-  const left = 34;
-  const top = 10;
+  const left = 30;
+  const top = 12;
   const bottom = 22;
   const values = points.flatMap((p) => [p.kg, p.trend]);
   const min = Math.floor(Math.min(...values) - 0.3);
   const max = Math.ceil(Math.max(...values) + 0.3);
-  const plotW = width - left;
+  const plotW = width - left - 6;
   const plotH = height - top - bottom;
   const x = (i: number) => left + (i / (points.length - 1)) * plotW;
   const y = (v: number) => top + (1 - (v - min) / (max - min)) * plotH;
@@ -51,28 +51,28 @@ export function WeightChart({ points, height = 190 }: { points: TrendPoint[]; he
       <Svg width={width} height={height}>
         <Defs>
           <LinearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={color.ink} stopOpacity={0.16} />
-            <Stop offset="1" stopColor={color.ink} stopOpacity={0} />
+            <Stop offset="0" stopColor={color.protein} stopOpacity={0.28} />
+            <Stop offset="1" stopColor={color.protein} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         {ticks.map((t) => (
           <Line key={t} x1={left} x2={width} y1={y(t)} y2={y(t)} stroke={color.rule} strokeWidth={1} strokeDasharray="3 5" />
         ))}
-        <Path d={areaPath} fill="url(#trendFill)" />
         {ticks.map((t) => (
-          <SvgText key={`l${t}`} x={0} y={y(t) + 4} fontSize={11} fontFamily={font.medium} fill={color.inkSoft}>
+          <SvgText key={`l${t}`} x={0} y={y(t) + 4} fontSize={11} fontFamily={font.regular} fill={color.inkSoft}>
             {t.toFixed(t % 1 ? 1 : 0)}
           </SvgText>
         ))}
+        <Path d={areaPath} fill="url(#trendFill)" />
         {points.map((p, i) => (
-          <Circle key={p.date} cx={x(i)} cy={y(p.kg)} r={2.6} fill={color.inkFaint} />
+          <Circle key={p.date} cx={x(i)} cy={y(p.kg)} r={2.2} fill={color.inkFaint} />
         ))}
-        <Path d={trendPath} stroke={color.ink} strokeWidth={3} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-        <Circle cx={x(points.length - 1)} cy={y(last.trend)} r={5.5} fill={color.surface} stroke={color.ink} strokeWidth={3} />
-        <SvgText x={left} y={height - 4} fontSize={11} fontFamily={font.medium} fill={color.inkSoft}>
+        <Path d={trendPath} stroke={color.ink} strokeWidth={2.2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+        <Circle cx={x(points.length - 1)} cy={y(last.trend)} r={5} fill={color.surface} stroke={color.ink} strokeWidth={2.2} />
+        <SvgText x={left} y={height - 4} fontSize={11} fontFamily={font.regular} fill={color.inkSoft}>
           {shortDate(points[0]!.date)}
         </SvgText>
-        <SvgText x={width} y={height - 4} fontSize={11} fontFamily={font.medium} fill={color.inkSoft} textAnchor="end">
+        <SvgText x={width - 6} y={height - 4} fontSize={11} fontFamily={font.regular} fill={color.inkSoft} textAnchor="end">
           {shortDate(last.date)}
         </SvgText>
       </Svg>
@@ -80,69 +80,102 @@ export function WeightChart({ points, height = 190 }: { points: TrendPoint[]; he
   );
 }
 
-/** Seven days of calories against the target line. Anything above the line is drawn in beet. */
-export function CalorieWeek({
+/**
+ * Calories by day as soft grey pills against a dashed target line. Today is drawn in the pastel
+ * gradient with its value above it; anything over the target turns coral.
+ */
+export function CalorieBars({
   days,
   target,
-  height = 150,
+  height = 170,
 }: {
   days: { label: string; kcal: number; today: boolean }[];
   target: number;
   height?: number;
 }) {
   const { width, onLayout } = useWidth();
-  const labelH = 20;
-  const plotH = height - labelH;
-  const max = Math.max(target * 1.25, ...days.map((d) => d.kcal));
+  const top = 26;
+  const labelH = days.length > 10 ? 0 : 20;
+  const plotH = height - labelH - top;
+  const max = Math.max(target * 1.2, ...days.map((d) => d.kcal));
   const slot = width / days.length;
-  const barW = Math.min(22, slot * 0.42);
-  const y = (v: number) => plotH - (v / max) * plotH;
+  const barW = Math.min(30, slot * (days.length > 10 ? 0.6 : 0.62));
+  const y = (v: number) => top + plotH - (v / max) * plotH;
+  const today = days.findIndex((d) => d.today);
   return (
     <View onLayout={onLayout}>
       <Svg width={width} height={height}>
+        <Defs>
+          <LinearGradient id="todayBar" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={wash.today[0]} />
+            <Stop offset="0.5" stopColor={wash.today[1]} />
+            <Stop offset="1" stopColor={wash.today[2]} />
+          </LinearGradient>
+        </Defs>
         {days.map((d, i) => {
           const cx = slot * i + slot / 2;
-          const under = Math.min(d.kcal, target);
+          const h = Math.max(barW, top + plotH - y(d.kcal));
+          const over = d.kcal > target * 1.05;
           return (
             <Rect
-              key={`u${i}`}
+              key={i}
               x={cx - barW / 2}
-              y={y(under)}
+              y={top + plotH - h}
               width={barW}
-              height={plotH - y(under)}
-              rx={3}
-              fill={d.today ? color.highlight : color.ink}
+              height={h}
+              rx={Math.min(barW / 2, 12)}
+              fill={d.today ? 'url(#todayBar)' : over ? color.over : '#DCDCE1'}
+              opacity={d.kcal === 0 ? 0.4 : 1}
             />
           );
         })}
-        {days.map((d, i) => {
-          const over = Math.max(0, d.kcal - target);
-          if (!over) return null;
-          const cx = slot * i + slot / 2;
-          return (
-            <Rect key={`o${i}`} x={cx - barW / 2} y={y(d.kcal)} width={barW} height={y(target) - y(d.kcal)} rx={3} fill={color.over} />
-          );
-        })}
-        <Line x1={0} x2={width} y1={y(target)} y2={y(target)} stroke={color.inkSoft} strokeWidth={1.2} strokeDasharray="4 4" />
-        {days.map((d, i) => (
-          <SvgText
-            key={`t${i}`}
-            x={slot * i + slot / 2}
-            y={height - 4}
-            fontSize={12}
-            fontFamily={d.today ? font.bold : font.medium}
-            fill={d.today ? color.ink : color.inkSoft}
-            textAnchor="middle"
-          >
-            {d.label}
-          </SvgText>
-        ))}
+        <Line x1={0} x2={width} y1={y(target)} y2={y(target)} stroke={color.inkSoft} strokeWidth={1} strokeDasharray="3 4" />
+        <SvgText x={2} y={y(target) - 5} fontSize={10} fontFamily={font.regular} fill={color.inkSoft}>
+          target
+        </SvgText>
+        {today >= 0 && days[today]!.kcal > 0 ? (
+          <>
+            <Rect
+              x={slot * today + slot / 2 - 22}
+              y={Math.max(0, y(days[today]!.kcal) - 24)}
+              width={44}
+              height={20}
+              rx={10}
+              fill={color.ink}
+            />
+            <SvgText
+              x={slot * today + slot / 2}
+              y={Math.max(0, y(days[today]!.kcal) - 24) + 14}
+              fontSize={11}
+              fontFamily={font.semibold}
+              fill={color.onInk}
+              textAnchor="middle"
+            >
+              {Math.round(days[today]!.kcal).toLocaleString('en-US')}
+            </SvgText>
+          </>
+        ) : null}
+        {labelH
+          ? days.map((d, i) => (
+              <SvgText
+                key={`t${i}`}
+                x={slot * i + slot / 2}
+                y={height - 4}
+                fontSize={12}
+                fontFamily={d.today ? font.semibold : font.regular}
+                fill={d.today ? color.ink : color.inkSoft}
+                textAnchor="middle"
+              >
+                {d.label}
+              </SvgText>
+            ))
+          : null}
       </Svg>
     </View>
   );
 }
 
-/** The last five weeks of logging, one square per day, today outlined. */
+/** The last five weeks of logging, one dot per day, today ringed. */
 export function StreakGrid({ days }: { days: { date: string; logged: boolean; today: boolean }[] }) {
   return (
     <View
@@ -162,18 +195,11 @@ export function StreakGrid({ days }: { days: { date: string; logged: boolean; to
 }
 
 const styles = StyleSheet.create({
-  empty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: color.rule,
-    borderStyle: 'dashed',
-    borderRadius: 12,
-  },
-  grid: { gap: 5 },
-  week: { flexDirection: 'row', gap: 5 },
-  cell: { flex: 1, height: 14, borderRadius: 7 },
-  on: { backgroundColor: color.highlight },
+  empty: { alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: color.ground },
+  grid: { gap: 6 },
+  week: { flexDirection: 'row', justifyContent: 'space-between' },
+  cell: { width: 14, height: 14, borderRadius: 7 },
+  on: { backgroundColor: color.protein },
   off: { backgroundColor: color.sunk },
-  today: { borderWidth: 2.5, borderColor: color.ink },
+  today: { borderWidth: 2, borderColor: color.ink },
 });

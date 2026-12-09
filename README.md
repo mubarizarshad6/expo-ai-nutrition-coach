@@ -40,7 +40,7 @@ It runs in **demo mode with zero setup**: `npm start` gives a full sample month,
 **Dinner, honestly logged**
 
 1. The day so far: 620 kcal left, protein behind.
-2. Photograph dinner. Plateful reads the plate and shows calories, where they come from and how sure it is.
+2. Photograph dinner. Plateful labels each food on the photo and shows calories, a macro donut and how sure it is.
 3. Answer what the photo missed ("the fries were shared"), and the portions update.
 4. Log it. Today shows the day went over, and the coach puts that in perspective.
 5. Ask the coach for dinner ideas. It sees you're over and suggests something light instead of a full meal.
@@ -105,13 +105,17 @@ It runs in **demo mode with zero setup**: `npm start` gives a full sample month,
 - **The paywall shows the charged amount as the biggest price.** The monthly equivalent is secondary text, and the trial terms state when billing starts and how to cancel. Restore and terms are on the screen.
 - **The webhook** applies events only when they are newer than the stored one, because RevenueCat can deliver late or out of order.
 
-**A design system built for this app, not a template** ([docs/DESIGN.md](docs/DESIGN.md))
-- **Grounded in the subject.** Colors come from produce: aubergine ink, then beet, saffron and olive for protein, carbs and fat.
-- **Type with a job each.** Libre Franklin, the face of the US Nutrition Facts label, is used for data. Newsreader is used only for the coach's voice.
-- **Layered surfaces:** white cards on a warm linen ground, and one dark aubergine hero card on Today that holds the day's numbers.
-- **The scan result** shows calories, a stacked bar of where they come from, each macro as a share of the day, and a confidence meter, so it is honest that it is an estimate.
+**A calm, current design system** ([docs/DESIGN.md](docs/DESIGN.md))
+- **Light and soft.** A grey-white ground, white cards, a pastel wash behind each screen, Plus Jakarta Sans at regular and medium weights, and black pill buttons.
+- **Colour carries meaning:** green, butter and sky blue for protein, carbs and fat, and coral for over budget.
+- **Visual data:**
+  - a segmented gradient ring for the day's calories;
+  - a macro donut on every estimate;
+  - a weekly bar chart with today in the gradient;
+  - a smoothed weight trend.
+- **AI tips** appear as pastel banners. The scan result labels each food it found on the photo.
 - **Motion:**
-  - One orchestrated moment: a light sweeps the photo while the steps tick off.
+  - A light sweeps the photo while the steps tick off.
   - The calorie number counts to its new value.
   - Everything else moves only in answer to a touch, and reduced motion turns it all off.
 - **Every state is designed:**
@@ -119,8 +123,7 @@ It runs in **demo mode with zero setup**: `npm start` gives a full sample month,
   - errors that say what to do (out of free scans, no food in the photo, offline);
   - camera permission denied;
   - a product not found in the barcode database.
-- **Accessibility:** screen-reader labels and live regions, roles for tabs, radios and checkboxes, and text contrast checked.
-  - Saffron text uses a darker shade at 5.6:1.
+- **Accessibility:** screen-reader labels and live regions, and roles for tabs, radios and checkboxes.
 
 ## Tests
 

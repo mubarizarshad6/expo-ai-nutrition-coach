@@ -1,14 +1,11 @@
 import 'react-native-url-polyfill/auto';
 
 import {
-  LibreFranklin_400Regular,
-  LibreFranklin_500Medium,
-  LibreFranklin_600SemiBold,
-  LibreFranklin_700Bold,
-  LibreFranklin_800ExtraBold,
-  LibreFranklin_900Black,
-} from '@expo-google-fonts/libre-franklin';
-import { Newsreader_400Regular, Newsreader_400Regular_Italic, Newsreader_500Medium } from '@expo-google-fonts/newsreader';
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_400Regular_Italic,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -36,15 +33,10 @@ function useDemoSeed(hydrated: boolean) {
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    LibreFranklin_400Regular,
-    LibreFranklin_500Medium,
-    LibreFranklin_600SemiBold,
-    LibreFranklin_700Bold,
-    LibreFranklin_800ExtraBold,
-    LibreFranklin_900Black,
-    Newsreader_400Regular,
-    Newsreader_400Regular_Italic,
-    Newsreader_500Medium,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_400Regular_Italic,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
   });
   const [hydrated, setHydrated] = useState(useApp.persist.hasHydrated());
   useEffect(() => useApp.persist.onFinishHydration(() => setHydrated(true)), []);

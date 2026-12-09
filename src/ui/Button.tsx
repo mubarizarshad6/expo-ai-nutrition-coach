@@ -38,7 +38,7 @@ export function Button({ label, onPress, kind = 'primary', icon: Icon, loading, 
       ) : (
         <View style={styles.row}>
           {Icon ? <Icon size={18} color={fg} strokeWidth={2.2} /> : null}
-          <T variant="bodyLarge" weight="semibold" style={{ color: fg }}>
+          <T variant="body" weight="semibold" style={{ color: fg }}>
             {label}
           </T>
         </View>
@@ -48,9 +48,9 @@ export function Button({ label, onPress, kind = 'primary', icon: Icon, loading, 
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: 52, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl },
-  primary: { backgroundColor: color.ink },
-  secondary: { backgroundColor: color.surface, borderWidth: 1.5, borderColor: color.ink },
+  base: { minHeight: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl },
+  primary: { backgroundColor: color.primary },
+  secondary: { backgroundColor: color.surface },
   quiet: { backgroundColor: 'transparent', minHeight: 44 },
   inactive: { opacity: 0.45 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

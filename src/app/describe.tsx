@@ -56,8 +56,8 @@ const styles = StyleSheet.create({
   body: { flex: 1, paddingHorizontal: gutter, gap: space.lg, paddingTop: space.sm },
   input: {
     minHeight: 130,
-    borderWidth: 1.5,
-    borderColor: color.ink,
+    borderWidth: 1,
+    borderColor: color.rule,
     borderRadius: radius.control,
     padding: space.lg,
     fontFamily: font.regular,
