@@ -26,7 +26,7 @@ export function ItemRow({ item, onChange, onRemove }: { item: FoodItem; onChange
         <T weight="semibold" numberOfLines={1}>
           {item.name}
         </T>
-        <T variant="caption" tone="soft" numeric numberOfLines={1}>
+        <T variant="caption" tone="soft" numeric numberOfLines={2}>
           {item.portion === `${item.grams} g` ? `${item.grams} g` : `${item.portion}, ${item.grams} g`}
           {item.inferred || CONF[item.confidence] ? (
             <T variant="caption" weight="bold" tone="caution">
@@ -67,8 +67,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     paddingVertical: space.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: color.rule,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: color.rule,
   },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   stepBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: color.ground, alignItems: 'center', justifyContent: 'center' },

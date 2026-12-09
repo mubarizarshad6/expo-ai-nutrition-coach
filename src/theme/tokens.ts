@@ -22,6 +22,11 @@ export const color = {
   carbsTint: '#FBF0D9',
   fatTint: '#EEF0DF',
   scrim: 'rgba(43, 24, 48, 0.55)',
+  // Macro colors lifted for use on the aubergine hero card.
+  proteinOnInk: '#F07FA0',
+  carbsOnInk: '#F5BE4F',
+  fatOnInk: '#B7CB5A',
+  inkRaised: '#3D2843',
   onInk: '#FFFFFF',
 } as const;
 
@@ -52,7 +57,7 @@ export const type = {
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, xxxl: 40 } as const;
 
 /** No single radius: each shape answers to what it holds. */
-export const radius = { photo: 14, sheet: 24, control: 12, pill: 999, label: 0 } as const;
+export const radius = { photo: 14, sheet: 24, control: 12, pill: 999, label: 0, card: 22, hero: 28 } as const;
 
 export const macroColor = { protein: color.protein, carbs: color.carbs, fat: color.fat } as const;
 export const macroTint = { protein: color.proteinTint, carbs: color.carbsTint, fat: color.fatTint } as const;

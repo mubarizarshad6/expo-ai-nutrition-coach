@@ -73,7 +73,17 @@ We chose B:
 
 Content is left aligned throughout, and numbers are right aligned in their rows.
 
-## The one bold thing
+## Revision, 2026-12-09
+
+The first pass leaned on white pages, hairline rules and a boxed, printed-label panel. Reviewed as screenshots it read dated, more like a form than a current app. The second pass keeps the palette and type and changes the structure:
+
+- **Layered surfaces.** White cards (22 pt radius) sit on the linen ground; there are no shadows.
+- **One dark hero.** Today opens with an aubergine card: the calories left, the plate bar in saffron and three macro rings. Rings appear only here and in the weekly averages, where a ratio is the point.
+- **The scan result** became a card: calories, a stacked protein, carbs and fat bar, three tinted macro tiles with the share of the day, and a confidence meter. The heavy label rules are gone; the label's grammar survives in the bold calorie line.
+- **Progress** has a gradient area under the trend line, a range switch, and stat tiles.
+- **The plan** shows each meal as a card with a slot icon, macro chips and a "Log this meal" action.
+
+## The one bold thing (first pass)
 
 The scan result's **nutrition estimate panel**. It borrows the label's grammar:
 

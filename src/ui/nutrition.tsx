@@ -6,7 +6,7 @@ import Animated, { Easing, useReducedMotion, useSharedValue, withTiming, useAnim
 import { formatKcal, MACRO_LABEL, MACROS, mealTotal, SLOT_LABEL } from '@/domain/nutrition';
 import type { Confidence, MacroKey, Macros, Meal } from '@/domain/types';
 import { T } from '@/ui/Text';
-import { color, macroColor, radius, space } from '@/theme/tokens';
+import { color, macroColor, macroTint, radius, space } from '@/theme/tokens';
 
 const demoPhotos: Record<string, number> = {
   'demo:pancakes': require('../../assets/demo/pancakes.jpg'),
@@ -30,7 +30,7 @@ export function MealPhoto({ photo, style, testID }: { photo?: string; style?: St
  * The day as a plate: one segment per meal, in the order eaten, sized against the calorie target.
  * Whatever goes past the target is drawn in beet so "over" is visible without a warning banner.
  */
-export function PlateBar({ meals, target, pending }: { meals: Meal[]; target: number; pending?: number }) {
+export function PlateBar({ meals, target, pending, onInk }: { meals: Meal[]; target: number; pending?: number; onInk?: boolean }) {
   const totals = meals.map((m) => mealTotal(m).kcal);
   const eaten = totals.reduce((a, b) => a + b, 0) + (pending ?? 0);
   const scale = Math.max(target, eaten);
@@ -42,14 +42,29 @@ export function PlateBar({ meals, target, pending }: { meals: Meal[]; target: nu
 
   return (
     <View accessible accessibilityLabel={`${formatKcal(eaten)} of ${formatKcal(target)} calories eaten`}>
-      <View style={bar.track}>
-        {segments.map((s, i) => (
-          <View key={s.meal.id} style={[bar.seg, { left: `${s.start * 100}%`, width: `${s.width * 100}%`, backgroundColor: color.ink }]} />
+      <View style={[bar.track, onInk && bar.trackInk]}>
+        {segments.map((s) => (
+          <View
+            key={s.meal.id}
+            style={[
+              bar.seg,
+              onInk && bar.segInk,
+              { left: `${s.start * 100}%`, width: `${s.width * 100}%`, backgroundColor: onInk ? color.carbsOnInk : color.ink },
+            ]}
+          />
         ))}
         {pendingSeg ? (
           <View style={[bar.seg, bar.pending, { left: `${pendingSeg.start * 100}%`, width: `${pendingSeg.width * 100}%` }]} />
         ) : null}
-        {eaten > target ? <View style={[bar.over, { left: `${targetX * 100}%`, width: `${(1 - targetX) * 100}%` }]} /> : null}
+        {eaten > target ? (
+          <View
+            style={[
+              bar.over,
+              onInk && { backgroundColor: color.proteinOnInk, opacity: 1 },
+              { left: `${targetX * 100}%`, width: `${(1 - targetX) * 100}%` },
+            ]}
+          />
+        ) : null}
       </View>
       <View style={bar.labels}>
         {segments.map((s) =>
@@ -57,9 +72,9 @@ export function PlateBar({ meals, target, pending }: { meals: Meal[]; target: nu
             <T
               key={s.meal.id}
               variant="micro"
-              tone="soft"
+              tone={onInk ? 'onInk' : 'soft'}
               numberOfLines={1}
-              style={[bar.label, { left: `${s.start * 100}%`, width: `${s.width * 100}%` }]}
+              style={[bar.label, onInk && { opacity: 0.65 }, { left: `${s.start * 100}%`, width: `${s.width * 100}%` }]}
             >
               {SLOT_LABEL[s.meal.slot]}
             </T>
@@ -71,7 +86,9 @@ export function PlateBar({ meals, target, pending }: { meals: Meal[]; target: nu
 }
 
 const bar = StyleSheet.create({
-  track: { height: 14, borderRadius: 3, backgroundColor: color.sunk, overflow: 'hidden' },
+  track: { height: 14, borderRadius: 7, backgroundColor: color.sunk, overflow: 'hidden' },
+  trackInk: { height: 12, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.14)' },
+  segInk: { borderRightColor: color.ink, borderRightWidth: 3 },
   seg: { position: 'absolute', top: 0, bottom: 0, borderRightWidth: 2, borderRightColor: color.surface },
   pending: { backgroundColor: color.highlight },
   over: { position: 'absolute', top: 0, bottom: 0, backgroundColor: color.over, opacity: 0.9 },
@@ -113,11 +130,12 @@ const meter = StyleSheet.create({
   fill: { height: 4, borderRadius: 2 },
 });
 
-const CONFIDENCE_COPY: Record<Confidence, string> = { high: 'High', medium: 'Medium', low: 'Low' };
+const CONFIDENCE_COPY: Record<Confidence, string> = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' };
+const CONFIDENCE_BARS: Record<Confidence, number> = { high: 3, medium: 2, low: 1 };
 
 /**
- * The signature element: a nutrition estimate set in the grammar of the printed Nutrition Facts
- * label (heavy rules, a bold calorie line, ruled macro rows), but honest that it is an estimate.
+ * The estimate at a glance: calories, where they come from (a stacked bar of protein, carbs and fat),
+ * each macro as a share of the day, and how sure the estimate is.
  */
 export function NutritionPanel({
   totals,
@@ -134,43 +152,64 @@ export function NutritionPanel({
   testID?: string;
   title?: string;
 }) {
+  const energy = MACROS.map((m) => ({ m, kcal: totals[m] * (m === 'fat' ? 9 : 4) }));
+  const sum = Math.max(
+    1,
+    energy.reduce((s, e) => s + e.kcal, 0),
+  );
   return (
-    <View style={panel.box} testID={testID}>
-      <T variant="headline" weight="black" style={panel.title}>
-        {title}
-      </T>
-      <View style={panel.heavy} />
-      <View style={panel.kcalRow}>
-        <T variant="headline" weight="heavy">
-          Calories
+    <View style={panel.card} testID={testID}>
+      <View style={panel.head}>
+        <T variant="caption" weight="bold" tone="soft">
+          {title}
         </T>
+        <View style={panel.confidence} accessible accessibilityLabel={CONFIDENCE_COPY[confidence]}>
+          <View style={panel.bars}>
+            {[1, 2, 3].map((i) => (
+              <View key={i} style={[panel.bar, { height: 4 + i * 3 }, i <= CONFIDENCE_BARS[confidence] && panel.barOn]} />
+            ))}
+          </View>
+          <T variant="micro" weight="bold">
+            {CONFIDENCE_COPY[confidence]}
+          </T>
+        </View>
+      </View>
+      <View style={panel.kcalRow}>
         <T variant="display" weight="black" numeric accessibilityLabel={`${formatKcal(totals.kcal)} calories`}>
           {formatKcal(totals.kcal)}
         </T>
+        <T variant="bodyLarge" weight="semibold" tone="soft" style={{ marginBottom: 6 }}>
+          kcal
+        </T>
       </View>
-      <View style={panel.medium} />
-      <T variant="micro" weight="bold" align="right" style={panel.colHead}>
-        % of your day
-      </T>
-      {MACROS.map((m) => {
-        const pct = Math.round((totals[m] / Math.max(1, targets[m])) * 100);
-        return (
-          <View key={m} style={panel.row}>
-            <T weight="heavy">{MACRO_LABEL[m]} </T>
-            <T numeric style={{ flex: 1 }}>
-              {Math.round(totals[m])} g
-            </T>
-            <T numeric weight="heavy" tone={pct > 100 ? 'over' : 'ink'}>
-              {pct}%
-            </T>
-          </View>
-        );
-      })}
-      <View style={panel.heavySmall} />
+      <View style={panel.stack} accessibilityElementsHidden>
+        {energy.map(({ m, kcal }) => (
+          <View key={m} style={{ flex: kcal / sum, backgroundColor: macroColor[m] }} />
+        ))}
+      </View>
+      <View style={panel.cols}>
+        {MACROS.map((m) => {
+          const pct = Math.round((totals[m] / Math.max(1, targets[m])) * 100);
+          return (
+            <View key={m} style={[panel.col, { backgroundColor: macroTint[m] }]}>
+              <T variant="micro" weight="bold" tone="soft">
+                {MACRO_LABEL[m]}
+              </T>
+              <T variant="title" weight="heavy" numeric>
+                {Math.round(totals[m])}
+                <T variant="caption" weight="semibold" tone="soft">
+                  {' '}
+                  g
+                </T>
+              </T>
+              <T variant="micro" weight="bold" numeric tone={pct > 100 ? 'over' : 'soft'}>
+                {pct}% of day
+              </T>
+            </View>
+          );
+        })}
+      </View>
       <T variant="caption" tone="soft">
-        <T variant="caption" weight="bold">
-          Confidence: {CONFIDENCE_COPY[confidence]}.
-        </T>{' '}
         {note ?? 'Estimated from your photo. Check portions before you log.'}
       </T>
     </View>
@@ -178,21 +217,24 @@ export function NutritionPanel({
 }
 
 const panel = StyleSheet.create({
-  box: {
-    borderWidth: 1.5,
-    borderColor: color.ink,
-    borderRadius: radius.label,
-    padding: space.md,
-    paddingTop: space.sm,
-    backgroundColor: color.surface,
+  card: { backgroundColor: color.surface, borderRadius: radius.card, padding: space.lg, gap: space.md },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  confidence: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: color.ground,
+    paddingHorizontal: 10,
+    height: 28,
+    borderRadius: radius.pill,
   },
-  title: { letterSpacing: -0.8 },
-  heavy: { height: 8, backgroundColor: color.ink, marginTop: space.xs, marginBottom: space.xs },
-  kcalRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  medium: { height: 4, backgroundColor: color.ink, marginTop: space.xs },
-  colHead: { paddingVertical: space.xs, borderBottomWidth: 1, borderBottomColor: color.ink },
-  row: { flexDirection: 'row', alignItems: 'baseline', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: color.ink },
-  heavySmall: { height: 6, backgroundColor: color.ink, marginTop: -1, marginBottom: space.sm },
+  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 13 },
+  bar: { width: 3, borderRadius: 1, backgroundColor: color.inkFaint },
+  barOn: { backgroundColor: color.ink },
+  kcalRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: -space.xs },
+  stack: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', gap: 2 },
+  cols: { flexDirection: 'row', gap: space.sm },
+  col: { flex: 1, borderRadius: radius.control, padding: space.md, gap: 2 },
 });
 
 /** A number that counts to its new value. With reduced motion it simply changes. */

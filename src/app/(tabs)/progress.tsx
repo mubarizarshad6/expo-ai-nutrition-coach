@@ -1,34 +1,36 @@
 import { router } from 'expo-router';
-import { Scale } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { Flame, Plus, TrendingDown, TrendingUp } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTargets } from '@/data/hooks';
 import { mealsOn, useApp } from '@/data/store';
-import { dayTotal, formatKcal, MACROS } from '@/domain/nutrition';
+import { dayTotal, formatKcal, MACRO_LABEL, MACROS } from '@/domain/nutrition';
 import { addDays, dayKey, loggingStreak, weeklyChange, weightTrend } from '@/domain/progress';
 import { now } from '@/lib/clock';
-import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import { CalorieWeek, StreakGrid, WeightChart } from '@/ui/charts';
-import { MacroMeter } from '@/ui/nutrition';
+import { Press } from '@/ui/Press';
+import { Ring } from '@/ui/Ring';
 import { T } from '@/ui/Text';
-import { color, gutter, space } from '@/theme/tokens';
+import { color, gutter, macroColor, radius, space } from '@/theme/tokens';
 
-function Section({ title, aside, children, testID }: { title: string; aside?: string; children: React.ReactNode; testID?: string }) {
+const RANGES = [
+  { id: '2w', label: '2W', days: 14 },
+  { id: '6w', label: '6W', days: 42 },
+  { id: '3m', label: '3M', days: 90 },
+] as const;
+
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.section} testID={testID}>
-      <View style={styles.sectionHead}>
-        <T variant="title" weight="heavy">
-          {title}
-        </T>
-        {aside ? (
-          <T variant="caption" tone="soft" numeric>
-            {aside}
-          </T>
-        ) : null}
-      </View>
-      {children}
+    <View style={styles.stat}>
+      <T variant="micro" weight="semibold" tone="soft">
+        {label}
+      </T>
+      <T weight="heavy" numeric>
+        {value}
+      </T>
     </View>
   );
 }
@@ -38,14 +40,17 @@ export default function ProgressScreen() {
   const { weighIns, meals, profile } = useApp();
   const targets = useTargets();
   const today = dayKey(now());
+  const [range, setRange] = useState<(typeof RANGES)[number]['id']>('6w');
+  const days = RANGES.find((r) => r.id === range)!.days;
 
-  const trend = useMemo(() => weightTrend(weighIns.filter((w) => w.date >= addDays(today, -41))), [weighIns, today]);
-  const rate = weeklyChange(trend);
+  const trend = useMemo(() => weightTrend(weighIns.filter((w) => w.date > addDays(today, -days))), [weighIns, today, days]);
+  const rate = weeklyChange(weightTrend(weighIns.filter((w) => w.date > addDays(today, -42))));
   const latest = trend[trend.length - 1];
+  const first = trend[0];
 
   const week = useMemo(() => {
-    const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-    const totals = days.map((d) => ({ date: d, totals: dayTotal(mealsOn(meals, d)) }));
+    const keys = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+    const totals = keys.map((d) => ({ date: d, totals: dayTotal(mealsOn(meals, d)) }));
     const complete = totals.filter((t) => t.date !== today && t.totals.kcal > 0);
     const avg = (key: 'kcal' | 'protein' | 'carbs' | 'fat') =>
       complete.length ? complete.reduce((s, t) => s + t.totals[key], 0) / complete.length : 0;
@@ -68,92 +73,183 @@ export default function ProgressScreen() {
       return { date, logged: logged.has(date), today: date === today };
     });
   }, [meals, today]);
+  const loggedDays = grid.filter((g) => g.logged).length;
 
-  const losing = profile?.goal === 'lose';
-  const rateTone = rate === null ? 'soft' : (losing ? rate < 0 : rate > 0) || profile?.goal === 'maintain' ? 'onTrack' : 'soft';
+  const goingRightWay =
+    rate !== null && (profile?.goal === 'lose' ? rate < 0 : profile?.goal === 'gain' ? rate > 0 : Math.abs(rate) < 0.15);
   const diff = Math.round(week.avg.kcal - targets.kcal);
+  const RateIcon = rate !== null && rate > 0 ? TrendingUp : TrendingDown;
 
   return (
     <ScrollView
-      style={{ backgroundColor: color.surface }}
-      contentContainerStyle={{ paddingTop: insets.top + space.md, paddingBottom: space.xxxl }}
+      style={{ backgroundColor: color.ground }}
+      contentContainerStyle={{ paddingTop: insets.top + space.md, paddingBottom: space.xxxl, paddingHorizontal: gutter, gap: space.md }}
     >
-      <View style={{ paddingHorizontal: gutter }}>
-        <T variant="headline" weight="heavy">
-          Progress
-        </T>
-      </View>
+      <T variant="headline" weight="heavy">
+        Progress
+      </T>
 
-      <Section title="Weight" aside={latest ? `Last weigh-in ${latest.kg.toFixed(1)} kg` : undefined} testID="weight-section">
+      <Card style={{ gap: space.md }} testID="weight-section">
+        <View style={styles.rowBetween}>
+          <T variant="caption" weight="bold" tone="soft">
+            Weight trend
+          </T>
+          <Press onPress={() => router.push('/weigh-in')} style={styles.addPill} accessibilityLabel="Log weigh-in" testID="log-weigh-in">
+            <Plus size={14} color={color.onInk} strokeWidth={2.6} />
+            <T variant="caption" weight="bold" tone="onInk">
+              Weigh-in
+            </T>
+          </Press>
+        </View>
         {latest ? (
-          <View style={styles.weightHead}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md, flexWrap: 'wrap' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
               <T variant="display" weight="black" numeric>
                 {latest.trend.toFixed(1)}
               </T>
-              <T variant="bodyLarge" tone="soft">
-                kg trend
+              <T variant="bodyLarge" weight="semibold" tone="soft">
+                kg
               </T>
             </View>
             {rate !== null ? (
-              <T weight="semibold" tone={rateTone}>
-                {rate === 0 ? 'Holding steady' : `${rate > 0 ? 'Up' : 'Down'} ${Math.abs(rate).toFixed(2)} kg a week`} over the last 2 weeks
-              </T>
+              <View style={[styles.rateChip, { backgroundColor: goingRightWay ? color.fatTint : color.ground }]}>
+                <RateIcon size={15} color={goingRightWay ? color.onTrack : color.inkSoft} strokeWidth={2.4} />
+                <T variant="caption" weight="bold" tone={goingRightWay ? 'onTrack' : 'soft'} numeric>
+                  {Math.abs(rate).toFixed(2)} kg a week
+                </T>
+              </View>
             ) : null}
           </View>
         ) : null}
-        <WeightChart points={trend} />
-        <T variant="caption" tone="soft">
-          Dots are daily weigh-ins. The line smooths out water and salt so you can see the real direction.
-        </T>
-        <Button label="Log weigh-in" icon={Scale} kind="secondary" onPress={() => router.push('/weigh-in')} testID="log-weigh-in" />
-      </Section>
-
-      <Section title="This week" aside={week.days ? `${week.days} full days` : undefined}>
-        <View style={{ gap: 2 }}>
-          <T variant="title" weight="bold" numeric>
-            {formatKcal(week.avg.kcal)} kcal a day on average
-          </T>
-          {week.days ? (
-            <T tone={Math.abs(diff) <= 100 ? 'onTrack' : diff > 0 ? 'over' : 'soft'}>
-              {Math.abs(diff) <= 100
-                ? 'Right on your target.'
-                : diff > 0
-                  ? `${formatKcal(diff)} over your target.`
-                  : `${formatKcal(-diff)} under your target.`}
-            </T>
-          ) : null}
-        </View>
-        <CalorieWeek days={week.bars} target={targets.kcal} />
-        <View style={{ gap: space.lg, marginTop: space.sm }}>
-          {MACROS.map((m) => (
-            <MacroMeter key={m} macro={m} eaten={week.avg[m]} target={targets[m]} />
+        <WeightChart points={trend} height={170} />
+        <View style={styles.segment}>
+          {RANGES.map((r) => (
+            <Press
+              key={r.id}
+              onPress={() => setRange(r.id)}
+              style={[styles.segmentItem, range === r.id && styles.segmentOn]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: range === r.id }}
+            >
+              <T variant="caption" weight="bold" tone={range === r.id ? 'ink' : 'soft'}>
+                {r.label}
+              </T>
+            </Press>
           ))}
         </View>
-        <T variant="caption" tone="soft">
-          Daily averages. The dashed line is your {formatKcal(targets.kcal)} kcal target.
+        {latest && first ? (
+          <View style={styles.stats}>
+            <Stat label="Start" value={`${first.trend.toFixed(1)} kg`} />
+            <Stat label="Change" value={`${latest.trend - first.trend > 0 ? '+' : ''}${(latest.trend - first.trend).toFixed(1)} kg`} />
+            <Stat label="Last weigh-in" value={`${latest.kg.toFixed(1)} kg`} />
+          </View>
+        ) : null}
+        <T variant="micro" tone="soft">
+          The line smooths out water and salt; dots are daily weigh-ins.
         </T>
-      </Section>
+      </Card>
 
-      <Section title="Logging" aside={streak > 1 ? `${streak}-day streak` : undefined}>
+      <Card style={{ gap: space.md }}>
+        <View style={styles.rowBetween}>
+          <T variant="caption" weight="bold" tone="soft">
+            This week
+          </T>
+          {week.days ? (
+            <View
+              style={[
+                styles.rateChip,
+                { backgroundColor: Math.abs(diff) <= 100 ? color.fatTint : diff > 0 ? color.proteinTint : color.ground },
+              ]}
+            >
+              <T variant="caption" weight="bold" numeric tone={Math.abs(diff) <= 100 ? 'onTrack' : diff > 0 ? 'over' : 'soft'}>
+                {Math.abs(diff) <= 100 ? 'On target' : diff > 0 ? `${formatKcal(diff)} over` : `${formatKcal(-diff)} under`}
+              </T>
+            </View>
+          ) : null}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+          <T variant="headline" weight="black" numeric>
+            {formatKcal(week.avg.kcal)}
+          </T>
+          <T tone="soft">kcal a day on average</T>
+        </View>
+        <CalorieWeek days={week.bars} target={targets.kcal} height={150} />
+        <View style={styles.rings}>
+          {MACROS.map((m) => (
+            <View
+              key={m}
+              style={styles.ringCell}
+              accessible
+              accessibilityLabel={`${MACRO_LABEL[m]} average ${Math.round(week.avg[m])} of ${targets[m]} grams`}
+            >
+              <Ring size={62} stroke={6} value={week.avg[m] / targets[m]} color={macroColor[m]} track={color.sunk}>
+                <T variant="caption" weight="heavy" numeric>
+                  {Math.round((week.avg[m] / targets[m]) * 100)}%
+                </T>
+              </Ring>
+              <T variant="caption" weight="bold">
+                {MACRO_LABEL[m]}
+              </T>
+              <T variant="micro" tone="soft" numeric>
+                {Math.round(week.avg[m])} of {targets[m]} g
+              </T>
+            </View>
+          ))}
+        </View>
+      </Card>
+
+      <Card style={{ gap: space.md }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <View style={styles.flame}>
+            <Flame size={22} color={color.highlight} fill={color.highlight} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <T variant="title" weight="heavy" numeric>
+              {streak > 0 ? `${streak}-day streak` : 'Start a streak today'}
+            </T>
+            <T variant="caption" tone="soft" numeric>
+              {loggedDays} of the last 35 days logged
+            </T>
+          </View>
+        </View>
         <StreakGrid days={grid} />
-        <T variant="caption" tone="soft">
-          The last 5 weeks. A day counts once anything is logged.
-        </T>
-      </Section>
+      </Card>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { paddingHorizontal: gutter, marginTop: space.xxl, gap: space.md },
-  sectionHead: {
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  addPill: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    paddingBottom: space.xs,
-    borderBottomWidth: 1.5,
-    borderBottomColor: color.ink,
+    alignItems: 'center',
+    gap: 4,
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    backgroundColor: color.ink,
   },
-  weightHead: { gap: 2 },
+  rateChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 30,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    marginBottom: 8,
+  },
+  segment: { flexDirection: 'row', backgroundColor: color.ground, borderRadius: radius.control, padding: 3 },
+  segmentItem: { flex: 1, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
+  segmentOn: { backgroundColor: color.surface },
+  stats: { flexDirection: 'row', gap: space.sm },
+  stat: { flex: 1, backgroundColor: color.ground, borderRadius: radius.control, padding: space.md, gap: 2 },
+  rings: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingTop: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: color.rule,
+  },
+  ringCell: { flex: 1, alignItems: 'center', gap: 4 },
+  flame: { width: 48, height: 48, borderRadius: 24, backgroundColor: color.carbsTint, alignItems: 'center', justifyContent: 'center' },
 });

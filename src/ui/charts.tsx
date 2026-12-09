@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import type { TrendPoint } from '@/domain/progress';
 import { T } from '@/ui/Text';
@@ -42,15 +42,23 @@ export function WeightChart({ points, height = 190 }: { points: TrendPoint[]; he
   const x = (i: number) => left + (i / (points.length - 1)) * plotW;
   const y = (v: number) => top + (1 - (v - min) / (max - min)) * plotH;
   const trendPath = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.trend).toFixed(1)}`).join(' ');
+  const areaPath = `${trendPath} L${x(points.length - 1).toFixed(1)},${(top + plotH).toFixed(1)} L${x(0).toFixed(1)},${(top + plotH).toFixed(1)} Z`;
   const ticks = [min, (min + max) / 2, max];
   const last = points[points.length - 1]!;
 
   return (
     <View onLayout={onLayout} accessible accessibilityLabel={`Weight trend from ${points[0]!.trend} to ${last.trend} kilograms`}>
       <Svg width={width} height={height}>
+        <Defs>
+          <LinearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={color.ink} stopOpacity={0.16} />
+            <Stop offset="1" stopColor={color.ink} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
         {ticks.map((t) => (
-          <Line key={t} x1={left} x2={width} y1={y(t)} y2={y(t)} stroke={color.rule} strokeWidth={1} />
+          <Line key={t} x1={left} x2={width} y1={y(t)} y2={y(t)} stroke={color.rule} strokeWidth={1} strokeDasharray="3 5" />
         ))}
+        <Path d={areaPath} fill="url(#trendFill)" />
         {ticks.map((t) => (
           <SvgText key={`l${t}`} x={0} y={y(t) + 4} fontSize={11} fontFamily={font.medium} fill={color.inkSoft}>
             {t.toFixed(t % 1 ? 1 : 0)}
@@ -87,7 +95,7 @@ export function CalorieWeek({
   const plotH = height - labelH;
   const max = Math.max(target * 1.25, ...days.map((d) => d.kcal));
   const slot = width / days.length;
-  const barW = Math.min(26, slot * 0.5);
+  const barW = Math.min(22, slot * 0.42);
   const y = (v: number) => plotH - (v / max) * plotH;
   return (
     <View onLayout={onLayout}>
@@ -115,7 +123,7 @@ export function CalorieWeek({
             <Rect key={`o${i}`} x={cx - barW / 2} y={y(d.kcal)} width={barW} height={y(target) - y(d.kcal)} rx={3} fill={color.over} />
           );
         })}
-        <Line x1={0} x2={width} y1={y(target)} y2={y(target)} stroke={color.ink} strokeWidth={1.5} strokeDasharray="4 4" />
+        <Line x1={0} x2={width} y1={y(target)} y2={y(target)} stroke={color.inkSoft} strokeWidth={1.2} strokeDasharray="4 4" />
         {days.map((d, i) => (
           <SvgText
             key={`t${i}`}
@@ -164,8 +172,8 @@ const styles = StyleSheet.create({
   },
   grid: { gap: 5 },
   week: { flexDirection: 'row', gap: 5 },
-  cell: { flex: 1, height: 22, borderRadius: 4 },
-  on: { backgroundColor: color.ink },
+  cell: { flex: 1, height: 14, borderRadius: 7 },
+  on: { backgroundColor: color.highlight },
   off: { backgroundColor: color.sunk },
-  today: { borderWidth: 2.5, borderColor: color.highlight },
+  today: { borderWidth: 2.5, borderColor: color.ink },
 });

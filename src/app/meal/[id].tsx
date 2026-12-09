@@ -53,7 +53,7 @@ export default function MealDetail() {
   const when = new Date(meal.loggedAt);
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.surface }}>
+    <View style={{ flex: 1, backgroundColor: color.ground }}>
       <Header title={SLOT_LABEL[meal.slot]} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: insets.bottom + space.xxxl, gap: space.lg }}>
         {meal.photo ? <MealPhoto photo={meal.photo} style={styles.photo} /> : null}
@@ -73,8 +73,8 @@ export default function MealDetail() {
           confidence={confidence}
           note="Adjust any portion below; your day updates as you go."
         />
-        <View>
-          <T variant="title" weight="heavy" style={{ marginBottom: space.xs }}>
+        <View style={styles.card}>
+          <T weight="bold" style={{ marginBottom: space.sm }}>
             On the plate
           </T>
           {meal.items.map((item) => (
@@ -112,5 +112,6 @@ export default function MealDetail() {
 
 const styles = StyleSheet.create({
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.photo },
+  card: { backgroundColor: color.surface, borderRadius: radius.card, padding: space.lg, paddingBottom: space.sm },
   confirm: { gap: space.md, padding: space.lg, borderRadius: radius.control, backgroundColor: color.proteinTint },
 });

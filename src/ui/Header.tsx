@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: gutter - space.sm,
     paddingBottom: space.sm,
-    backgroundColor: color.surface,
+    backgroundColor: 'transparent',
   },
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, textAlign: 'center' },

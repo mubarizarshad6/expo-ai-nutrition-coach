@@ -85,8 +85,11 @@ function Message({ m, onLogIdea }: { m: ChatMessage; onLogIdea: (i: MealIdea) =>
       {m.status === 'streaming' && !m.text ? <Caret /> : null}
       {m.suggestions?.length ? (
         <View style={styles.ideas}>
-          {m.suggestions.map((s) => (
-            <Idea key={s.title} idea={s} onLog={() => onLogIdea(s)} />
+          {m.suggestions.map((s, i) => (
+            <View key={s.title}>
+              {i > 0 ? <View style={styles.ideaRule} /> : null}
+              <Idea idea={s} onLog={() => onLogIdea(s)} />
+            </View>
           ))}
         </View>
       ) : null}
@@ -172,7 +175,7 @@ export default function CoachScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.surface }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.ground }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
         <View style={styles.titleRow}>
           <T variant="headline" weight="heavy">
@@ -286,15 +289,14 @@ const styles = StyleSheet.create({
   },
   coachRow: { gap: space.md, paddingRight: space.sm },
   caret: { width: 9, height: 18, backgroundColor: color.highlight, borderRadius: 1, marginTop: -space.sm },
-  ideas: { borderTopWidth: 1.5, borderTopColor: color.ink },
+  ideas: { backgroundColor: color.surface, borderRadius: radius.card, paddingHorizontal: space.lg },
   idea: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
     paddingVertical: space.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: color.rule,
   },
+  ideaRule: { height: StyleSheet.hairlineWidth, backgroundColor: color.rule },
   ideaAdd: {
     width: 36,
     height: 36,
@@ -305,15 +307,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   starters: { paddingHorizontal: gutter, gap: space.sm, paddingBottom: space.sm },
-  starter: { height: 34, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: color.ground, justifyContent: 'center' },
+  starter: { height: 34, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: color.surface, justifyContent: 'center' },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, paddingHorizontal: gutter, paddingTop: space.xs },
   input: {
     flex: 1,
     minHeight: 46,
     maxHeight: 120,
     borderRadius: 23,
-    borderWidth: 1.5,
-    borderColor: color.rule,
+    backgroundColor: color.surface,
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 12,

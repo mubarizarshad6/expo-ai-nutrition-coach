@@ -40,7 +40,7 @@ It runs in **demo mode with zero setup**: `npm start` gives a full sample month,
 **Dinner, honestly logged**
 
 1. The day so far: 620 kcal left, protein behind.
-2. Photograph dinner. Plateful reads the plate and lays the estimate out like a nutrition label, with its confidence.
+2. Photograph dinner. Plateful reads the plate and shows calories, where they come from and how sure it is.
 3. Answer what the photo missed ("the fries were shared"), and the portions update.
 4. Log it. Today shows the day went over, and the coach puts that in perspective.
 5. Ask the coach for dinner ideas. It sees you're over and suggests something light instead of a full meal.
@@ -108,7 +108,8 @@ It runs in **demo mode with zero setup**: `npm start` gives a full sample month,
 **A design system built for this app, not a template** ([docs/DESIGN.md](docs/DESIGN.md))
 - **Grounded in the subject.** Colors come from produce: aubergine ink, then beet, saffron and olive for protein, carbs and fat.
 - **Type with a job each.** Libre Franklin, the face of the US Nutrition Facts label, is used for data. Newsreader is used only for the coach's voice.
-- **One bold element:** the scan result drawn as a nutrition label, honest that it is an estimate.
+- **Layered surfaces:** white cards on a warm linen ground, and one dark aubergine hero card on Today that holds the day's numbers.
+- **The scan result** shows calories, a stacked bar of where they come from, each macro as a share of the day, and a confidence meter, so it is honest that it is an estimate.
 - **Motion:**
   - One orchestrated moment: a light sweeps the photo while the steps tick off.
   - The calorie number counts to its new value.

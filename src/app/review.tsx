@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Check, ChevronLeft, RotateCcw } from 'lucide-react-native';
+import { Check, ChevronLeft, CircleCheck, HelpCircle, RotateCcw, TrendingUp } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -26,6 +26,7 @@ import { ItemRow } from '@/ui/ItemRow';
 import { listLayout } from '@/ui/motion';
 import { MealPhoto, NutritionPanel } from '@/ui/nutrition';
 import { Press } from '@/ui/Press';
+import { Ring } from '@/ui/Ring';
 import { T, Voice } from '@/ui/Text';
 import { color, gutter, radius, space } from '@/theme/tokens';
 
@@ -140,7 +141,7 @@ export default function ReviewScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.surface }}>
+    <View style={{ flex: 1, backgroundColor: color.ground }}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
         bounces={false}
@@ -164,7 +165,7 @@ export default function ReviewScreen() {
           ) : status === 'error' && error ? (
             <Failure code={error.code} message={error.message} onRetry={retry} />
           ) : status === 'ready' ? (
-            <Animated.View entering={FadeIn.duration(300)} style={{ gap: space.lg }}>
+            <Animated.View entering={FadeIn.duration(300)} style={{ gap: space.md }}>
               <View style={{ gap: space.xs }}>
                 <T variant="caption" tone="soft">
                   {SLOT_LABEL[slot]}, {now().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
@@ -172,7 +173,10 @@ export default function ReviewScreen() {
                 <T variant="headline" weight="heavy" testID="review-title">
                   {title}
                 </T>
-                <T weight="semibold" tone={after < 0 ? 'over' : 'onTrack'} testID="review-fit">
+              </View>
+              <View style={[styles.fit, { backgroundColor: after < 0 ? color.proteinTint : color.fatTint }]}>
+                {after < 0 ? <TrendingUp size={18} color={color.over} /> : <CircleCheck size={18} color={color.onTrack} />}
+                <T weight="semibold" tone={after < 0 ? 'over' : 'onTrack'} testID="review-fit" style={{ flex: 1 }}>
                   {after < 0
                     ? `Logging this puts you ${formatKcal(-after)} kcal over today.`
                     : `Leaves ${formatKcal(after)} kcal for the rest of today.`}
@@ -195,10 +199,11 @@ export default function ReviewScreen() {
               />
 
               {result?.questions.filter((q) => !answered.includes(q)).length ? (
-                <View style={{ gap: space.sm }}>
-                  <T variant="title" weight="heavy">
-                    Anything the photo missed?
-                  </T>
+                <View style={styles.card}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                    <HelpCircle size={18} color={color.caution} />
+                    <T weight="bold">Anything the photo missed?</T>
+                  </View>
                   {result.questions
                     .filter((q) => !answered.includes(q))
                     .map((q) => (
@@ -219,13 +224,11 @@ export default function ReviewScreen() {
                 </View>
               ) : null}
 
-              <View>
+              <View style={styles.card}>
                 <View style={styles.listHead}>
-                  <T variant="title" weight="heavy">
-                    On the plate
-                  </T>
+                  <T weight="bold">On the plate</T>
                   <T variant="caption" tone="soft">
-                    kcal
+                    {items.length} {items.length === 1 ? 'item' : 'items'}
                   </T>
                 </View>
                 <Animated.View layout={listLayout}>
@@ -241,12 +244,18 @@ export default function ReviewScreen() {
               </View>
 
               {result ? (
-                <View style={styles.score}>
-                  <View style={styles.scoreBadge}>
-                    <T variant="headline" weight="black" numeric tone="onInk">
+                <View style={[styles.card, styles.score]}>
+                  <Ring
+                    size={60}
+                    stroke={6}
+                    value={result.score / 10}
+                    color={result.score >= 7 ? color.fat : result.score >= 4 ? color.carbs : color.protein}
+                    track={color.sunk}
+                  >
+                    <T variant="title" weight="black" numeric>
                       {result.score}
                     </T>
-                  </View>
+                  </Ring>
                   <View style={{ flex: 1, gap: 2 }}>
                     <T variant="caption" weight="bold">
                       Meal score, out of 10
@@ -318,7 +327,7 @@ const styles = StyleSheet.create({
     marginTop: -radius.sheet,
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
-    backgroundColor: color.surface,
+    backgroundColor: color.ground,
     paddingHorizontal: gutter,
     paddingTop: space.xl,
     minHeight: 400,
@@ -341,23 +350,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    paddingVertical: space.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: color.rule,
+    paddingTop: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: color.rule,
   },
-  yes: { height: 32, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: color.ink, justifyContent: 'center' },
-  no: { height: 32, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.ink, justifyContent: 'center' },
-  listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingBottom: space.xs },
-  score: {
-    flexDirection: 'row',
-    gap: space.md,
-    alignItems: 'center',
-    paddingVertical: space.md,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: color.rule,
-  },
-  scoreBadge: { width: 52, height: 52, borderRadius: 26, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' },
+  yes: { height: 34, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: color.ink, justifyContent: 'center' },
+  no: { height: 34, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: color.ground, justifyContent: 'center' },
+  listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  score: { flexDirection: 'row', gap: space.lg, alignItems: 'center' },
+  card: { backgroundColor: color.surface, borderRadius: radius.card, padding: space.lg, gap: space.md },
+  fit: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.control },
   failure: { gap: space.md, paddingTop: space.sm },
   solidBar: {
     position: 'absolute',

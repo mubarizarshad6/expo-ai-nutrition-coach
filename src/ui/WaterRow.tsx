@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { Minus, Plus } from 'lucide-react-native';
+import { Plus } from 'lucide-react-native';
 import { Platform, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -44,9 +44,6 @@ export function WaterRow({ glasses, target, onChange }: { glasses: number; targe
         ))}
       </View>
       <View style={styles.steppers}>
-        <Press onPress={() => onChange(glasses - 1)} disabled={glasses === 0} style={styles.step} accessibilityLabel="Remove a glass">
-          <Minus size={16} color={color.ink} />
-        </Press>
         <Press
           onPress={() => {
             tick();

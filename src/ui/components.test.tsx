@@ -10,13 +10,13 @@ import { WaterRow } from './WaterRow';
 const targets = { kcal: 1820, protein: 134, carbs: 184, fat: 61 };
 
 describe('NutritionPanel', () => {
-  it('reads like a label: calories, macros as a share of the day, and its confidence', async () => {
+  it('shows calories, each macro as a share of the day, and its confidence', async () => {
     await render(<NutritionPanel totals={{ kcal: 1331, protein: 62, carbs: 102, fat: 75 }} targets={targets} confidence="medium" />);
     expect(screen.getByText('Nutrition estimate')).toBeTruthy();
     expect(screen.getByLabelText('1,331 calories')).toBeTruthy();
-    expect(screen.getByText('46%')).toBeTruthy();
-    expect(screen.getByText('123%')).toBeTruthy();
-    expect(screen.getByText(/Confidence: Medium/)).toBeTruthy();
+    expect(screen.getByText('46% of day')).toBeTruthy();
+    expect(screen.getByText('123% of day')).toBeTruthy();
+    expect(screen.getByLabelText('Medium confidence')).toBeTruthy();
   });
 
   it('can be titled as label facts for barcode products', async () => {

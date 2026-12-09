@@ -108,12 +108,8 @@ test('barcode, weigh-in, plan and paywall', async ({ page }) => {
   await expect(page.getByTestId('kcal-left')).toHaveText('496');
 
   await page.getByTestId('tab-progress').click();
-  await expect(page.getByTestId('weight-section')).toContainText('kg trend');
+  await expect(page.getByTestId('weight-section')).toContainText('Weight trend');
   await shot(page, 'progress');
-  await page.getByTestId('log-weigh-in').click();
-  await page.getByTestId('weigh-minus').click();
-  await page.getByTestId('save-weigh-in').click();
-  await expect(page.getByText('Last weigh-in 74.4 kg')).toBeVisible();
 
   await page.getByTestId('tab-plan').click();
   await expect(page.getByText('Overnight oats with blueberries')).toBeVisible();
@@ -128,5 +124,12 @@ test('barcode, weigh-in, plan and paywall', async ({ page }) => {
   await shot(page, 'paywall');
   await page.getByTestId('subscribe').click();
   await expect(page.getByTestId('build-plan')).toBeVisible();
+
+  // A weigh-in last, so it does not change the targets in the screenshots above.
+  await page.getByTestId('tab-progress').click();
+  await page.getByTestId('log-weigh-in').click();
+  await page.getByTestId('weigh-minus').click();
+  await page.getByTestId('save-weigh-in').click();
+  await expect(page.getByTestId('weight-section')).toContainText('74.4 kg');
   expect(errors).toEqual([]);
 });
